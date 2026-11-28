@@ -26,6 +26,13 @@ export const STRINGS = {
   ranges: { "30d": "30 días", "90d": "90 días", all: "Todo" },
   legend: { unconfirmed: "Sin confirmar", corroborated: "Confirmado", verified: "Verificado" },
   chartLabel: "Gráfica del historial de precios",
+  verdict: {
+    real: "Descuento real: este precio de referencia se observó en los últimos 90 días",
+    reference_not_observed: "El precio de referencia no aparece en el historial.",
+    insufficient_data: "Aún no hay datos suficientes para valorar este descuento",
+  },
+  usualPrice: (price: string) => `Precio habitual: ${price}`,
+  lowest90d: "Precio más bajo en 90 días",
 } as const;
 
 const CURRENCY_SYMBOL: Record<string, string> = { MXN: "$" };

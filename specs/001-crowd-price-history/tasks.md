@@ -206,21 +206,21 @@ instalaciones en un solo día.
 
 ### Tests (escribir primero, deben fallar)
 
-- [ ] T096 [P] [US3] Pruebas de `computeVerdict` en `packages/shared/tests/domain/verdict.test.ts` (R15): `insufficient_data` con < 3 puntos corroborados/verificados en 90 d o < 7 días entre primero y último (FR-015); `real` con nivel a ±1 % verificado o con ≥ 5 instalaciones en ≥ 2 días (FR-012f); `reference_not_observed` + `usualPrice` si no hay nivel no descartado; solo respaldo débil → `insufficient_data`; «más bajo en 90 días» con los mismos mínimos (`data-model.md` › Objetos de dominio `Verdict`, `PriceLevel`)
-- [ ] T097 [P] [US3] Pruebas de `prioritizeVerification` en `packages/shared/tests/domain/verification-priority.test.ts` (R14): orden cambiaría un veredicto > diferencia grande con el último corroborado > instalación nueva; `reasons[]` explica la puntuación (`data-model.md` › Objetos de dominio `VerificationPriority`)
-- [ ] T098 [P] [US3] Pruebas de verificación en `worker/tests/integration/verifications.test.ts`: `POST /admin/verifications` confirma → observaciones a ±1 % en ±12 h pasan a `verified` tras el recálculo; contradice → `discarded` con `verification_contradicted` y suma una discrepancia a su instalación; `GET /admin/verification-queue?limit=50` ordenada (`data-model.md` › `verifications.result`, `verifications.method`, `verifications.checked_at`)
-- [ ] T099 [P] [US3] Prueba de integridad en `worker/tests/integrity/fr012f-reference-support.test.ts`: precio de referencia con 5 instalaciones en 1 solo día → el veredicto calculado sobre `GET /v1/history` no es `real`; en 2 días → `real`; y la parte de SC-006: 0 veredictos `real` basados en precios inyectados
-- [ ] T100 [P] [US3] Pruebas de renderizado del veredicto en `extension/tests/unit/panel/verdict-render.test.ts`: cada `Verdict` con su texto exacto de [contracts/extension-messages.md](contracts/extension-messages.md), precio habitual formateado e indicador «precio más bajo en 90 días»; sin `advertisedPrevious` no se muestra veredicto
+- [X] T096 [P] [US3] Pruebas de `computeVerdict` en `packages/shared/tests/domain/verdict.test.ts` (R15): `insufficient_data` con < 3 puntos corroborados/verificados en 90 d o < 7 días entre primero y último (FR-015); `real` con nivel a ±1 % verificado o con ≥ 5 instalaciones en ≥ 2 días (FR-012f); `reference_not_observed` + `usualPrice` si no hay nivel no descartado; solo respaldo débil → `insufficient_data`; «más bajo en 90 días» con los mismos mínimos (`data-model.md` › Objetos de dominio `Verdict`, `PriceLevel`)
+- [X] T097 [P] [US3] Pruebas de `prioritizeVerification` en `packages/shared/tests/domain/verification-priority.test.ts` (R14): orden cambiaría un veredicto > diferencia grande con el último corroborado > instalación nueva; `reasons[]` explica la puntuación (`data-model.md` › Objetos de dominio `VerificationPriority`)
+- [X] T098 [P] [US3] Pruebas de verificación en `worker/tests/integration/verifications.test.ts`: `POST /admin/verifications` confirma → observaciones a ±1 % en ±12 h pasan a `verified` tras el recálculo; contradice → `discarded` con `verification_contradicted` y suma una discrepancia a su instalación; `GET /admin/verification-queue?limit=50` ordenada (`data-model.md` › `verifications.result`, `verifications.method`, `verifications.checked_at`)
+- [X] T099 [P] [US3] Prueba de integridad en `worker/tests/integrity/fr012f-reference-support.test.ts`: precio de referencia con 5 instalaciones en 1 solo día → el veredicto calculado sobre `GET /v1/history` no es `real`; en 2 días → `real`; y la parte de SC-006: 0 veredictos `real` basados en precios inyectados
+- [X] T100 [P] [US3] Pruebas de renderizado del veredicto en `extension/tests/unit/panel/verdict-render.test.ts`: cada `Verdict` con su texto exacto de [contracts/extension-messages.md](contracts/extension-messages.md), precio habitual formateado e indicador «precio más bajo en 90 días»; sin `advertisedPrevious` no se muestra veredicto
 
 ### Implementación
 
-- [ ] T101 [P] [US3] Implementar `packages/shared/src/domain/verdict.ts` (`computeVerdict`, `isLowestIn90Days`); pasar T096
-- [ ] T102 [P] [US3] Implementar `packages/shared/src/domain/verification-priority.ts`; pasar T097
-- [ ] T103 [P] [US3] Crear `worker/src/adapters/verifier.ts` con la interfaz `Verifier` y la implementación manual única (R14; sin implementación automática)
-- [ ] T104 [US3] Añadir a `worker/src/routes/admin.ts` `POST /admin/verifications` (inserta y marca la variante sucia) y `GET /admin/verification-queue`; pasar T098 y T099
-- [ ] T105 [US3] Mostrar veredicto e indicador de mínimo de 90 días en `extension/src/content/panel/render.ts` usando `computeVerdict` con `context.advertisedPrevious` y `price` de la extracción (pasados desde `extension/src/content/index.ts`); pasar T100
-- [ ] T106 [P] [US3] Crear `worker/seed/002-verdicts.sql` con los productos de quickstart 4.7 (30 días, referencia nunca observada), 4.8 (mínimo semilla mayor que el precio del fixture) y 4.9 (5 días de historial), asociados a los fixtures de descuento
-- [ ] T107 [US3] E2E en `extension/tests/e2e/verdict.spec.ts`: 4.7, 4.8 y 4.9
+- [X] T101 [P] [US3] Implementar `packages/shared/src/domain/verdict.ts` (`computeVerdict`, `isLowestIn90Days`); pasar T096
+- [X] T102 [P] [US3] Implementar `packages/shared/src/domain/verification-priority.ts`; pasar T097
+- [X] T103 [P] [US3] Crear `worker/src/adapters/verifier.ts` con la interfaz `Verifier` y la implementación manual única (R14; sin implementación automática)
+- [X] T104 [US3] Añadir a `worker/src/routes/admin.ts` `POST /admin/verifications` (inserta y marca la variante sucia) y `GET /admin/verification-queue`; pasar T098 y T099
+- [X] T105 [US3] Mostrar veredicto e indicador de mínimo de 90 días en `extension/src/content/panel/render.ts` usando `computeVerdict` con `context.advertisedPrevious` y `price` de la extracción (pasados desde `extension/src/content/index.ts`); pasar T100
+- [X] T106 [P] [US3] Crear `worker/seed/002-verdicts.sql` con los productos de quickstart 4.7 (30 días, referencia nunca observada), 4.8 (mínimo semilla mayor que el precio del fixture) y 4.9 (5 días de historial), asociados a los fixtures de descuento
+- [X] T107 [US3] E2E en `extension/tests/e2e/verdict.spec.ts`: 4.7, 4.8 y 4.9
 
 **Checkpoint**: US1–US3 funcionan de forma independiente.
 

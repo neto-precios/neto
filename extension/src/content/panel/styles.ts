@@ -18,6 +18,10 @@ export const PANEL_CSS = `
 .neto-point--unconfirmed { fill: #fff; stroke: #999; }
 .neto-point--corroborated { fill: #3483fa; stroke: #3483fa; }
 .neto-point--verified { fill: #00a650; stroke: #006b33; stroke-width: 3; }
+.neto-verdict { padding: 6px 8px; border-radius: 4px; background: #f5f5f5; }
+.neto-verdict--real { background: #e6f7ee; color: #00653a; }
+.neto-verdict--reference_not_observed { background: #fff4e5; color: #8a4b00; }
+.neto-lowest { font-weight: 600; color: #00a650; }
 .neto-legend { display: flex; gap: 10px; font-size: 11px; color: #666; }
 .neto-legend span::before { content: "●"; margin-right: 3px; }
 .neto-legend .unconfirmed::before { content: "○"; }

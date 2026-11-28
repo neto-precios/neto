@@ -1,4 +1,8 @@
-import { computeTrust, type ExtractionFailureRequest } from "@neto/shared";
+import {
+  computeTrust,
+  type ExtractionFailureRequest,
+  type VerificationCandidate,
+} from "@neto/shared";
 
 // Acceso a D1 de las operaciones del equipo (/admin) y de la telemetría agregada (R20).
 
@@ -98,4 +102,73 @@ export class AdminStore {
       count: r.count,
     }));
   }
+
+  async variantExists(variantId: string): Promise<boolean> {
+    return (
+      (await this.db
+        .prepare("SELECT 1 AS hit FROM variants WHERE id = ?")
+        .bind(variantId)
+        .first()) !== null
+    );
+  }
+
+  /**
+   * Observaciones recientes aún sin verificar, con los rasgos que usa `prioritizeVerification` (R14).
+   * "Cambiaría un veredicto": su precio coincide (±1 %) con un precio anterior anunciado de la variante.
+   */
+  async verificationCandidates(now: number, maxCandidates: number): Promise<QueueCandidate[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT o.id, o.variant_id, o.price_minor, o.currency, o.observed_at, o.status,
+                v.last_corroborated_price_minor AS last_minor, i.created_at AS installation_created_at,
+                EXISTS (
+                  SELECT 1 FROM observations a
+                  WHERE a.variant_id = o.variant_id AND a.advertised_previous_minor IS NOT NULL AND a.observed_at >= ?2
+                    AND ABS(a.advertised_previous_minor - o.price_minor) * 100 <= MAX(a.advertised_previous_minor, o.price_minor)
+                ) AS matches_reference
+         FROM observations o
+         JOIN variants v ON v.id = o.variant_id
+         LEFT JOIN installations i ON i.id = o.installation_id
+         WHERE o.status IN ('unconfirmed', 'corroborated') AND o.observed_at >= ?1
+         ORDER BY o.observed_at DESC LIMIT ?3`,
+      )
+      .bind(now - 7 * DAY_MS, now - 90 * DAY_MS, maxCandidates)
+      .all<CandidateRow>();
+    return results.map((r) => ({
+      observationId: r.id,
+      variantId: r.variant_id,
+      price: { minor: r.price_minor, currency: r.currency },
+      observedAt: r.observed_at,
+      status: r.status,
+      wouldChangeVerdict: r.matches_reference === 1,
+      deviationFromLastCorroborated: r.last_minor
+        ? Math.abs(r.price_minor - r.last_minor) / r.last_minor
+        : 0,
+      installationAgeMs:
+        r.installation_created_at === null
+          ? Number.POSITIVE_INFINITY
+          : now - r.installation_created_at,
+    }));
+  }
+}
+
+const DAY_MS = 86_400_000;
+
+export interface QueueCandidate extends VerificationCandidate {
+  variantId: string;
+  price: { minor: number; currency: string };
+  observedAt: number;
+  status: string;
+}
+
+interface CandidateRow {
+  id: string;
+  variant_id: string;
+  price_minor: number;
+  currency: string;
+  observed_at: number;
+  status: string;
+  last_minor: number | null;
+  installation_created_at: number | null;
+  matches_reference: number;
 }

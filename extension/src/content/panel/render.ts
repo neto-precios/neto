@@ -1,5 +1,8 @@
 import {
   computeStats,
+  computeVerdict,
+  isLowestIn90Days,
+  type Money,
   type HistoryRange,
   type HistoryResponse,
   type HistoryStats,
@@ -16,7 +19,13 @@ export type PanelState =
   | { kind: "unavailable" }
   | { kind: "uncertain" }
   | { kind: "notice"; contributionEnabled: boolean }
-  | { kind: "history"; history: HistoryResponse; contributionEnabled: boolean };
+  | {
+      kind: "history";
+      history: HistoryResponse;
+      contributionEnabled: boolean;
+      /** Precio y precio anterior que muestra la página, para el veredicto (FR-013, FR-014). */
+      page?: { price: Money; advertisedPrevious: Money | null };
+    };
 
 export type PanelAction = { type: string; [key: string]: unknown };
 
@@ -99,6 +108,7 @@ export function createPanelView(
       rangeSelector(),
       renderChart(doc, visible, CHART_SIZE) ?? h(doc, "span"),
       statsList(stats),
+      ...discountContent(state, now),
       supportLine(state.history),
       stats.firstObservedAt === undefined
         ? null
@@ -176,6 +186,41 @@ export function createPanelView(
         ),
       );
     return h(doc, "dl", { class: "neto-stats" }, ...items);
+  }
+
+  /** Veredicto del descuento anunciado e indicador de mínimo de 90 días (US3). */
+  function discountContent(
+    state: Extract<PanelState, { kind: "history" }>,
+    now: number,
+  ): HTMLElement[] {
+    const page = state.page;
+    if (!page) return [];
+    const { points, levels90d } = state.history;
+    const nodes: HTMLElement[] = [];
+    if (isLowestIn90Days(page.price, points, now)) {
+      nodes.push(h(doc, "p", { class: "neto-lowest", "data-lowest-90d": "" }, STRINGS.lowest90d));
+    }
+    if (page.advertisedPrevious) {
+      const verdict = computeVerdict({
+        advertisedPrevious: page.advertisedPrevious,
+        points,
+        levels90d,
+        now,
+      });
+      const text =
+        verdict.kind === "reference_not_observed" && verdict.usualPrice
+          ? `${STRINGS.verdict.reference_not_observed} ${STRINGS.usualPrice(formatMoney(verdict.usualPrice))}`
+          : STRINGS.verdict[verdict.kind];
+      nodes.push(
+        h(
+          doc,
+          "p",
+          { class: `neto-verdict neto-verdict--${verdict.kind}`, "data-verdict": verdict.kind },
+          text,
+        ),
+      );
+    }
+    return nodes;
   }
 
   /** Respaldo del precio más reciente confirmado (FR-012i). */

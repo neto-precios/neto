@@ -8,3 +8,5 @@ export * from "./domain/support.ts";
 export * from "./domain/context-check.ts";
 export * from "./domain/corroboration.ts";
 export * from "./domain/trust.ts";
+export * from "./domain/verdict.ts";
+export * from "./domain/verification-priority.ts";

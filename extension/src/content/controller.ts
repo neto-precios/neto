@@ -1,4 +1,9 @@
-import type { HistoryGetResponse, PageExtraction, PublicSettings } from "@neto/shared";
+import type {
+  HistoryGetResponse,
+  PageExtraction,
+  PageExtractionOk,
+  PublicSettings,
+} from "@neto/shared";
 import type { SendMessage } from "./messaging.ts";
 import type { PanelAction, PanelState } from "./panel/render.ts";
 
@@ -35,7 +40,7 @@ export function createContentController(deps: ContentControllerDeps) {
       deps.send({ type: "settings.get", payload: {} }),
     ]);
     if (mine !== generation) return;
-    deps.view.show(panelState(response, settings));
+    deps.view.show(panelState(response, settings, extraction));
     // El background decide si se envía (aviso aceptado, contribución activada).
     await deps.send({ type: "observation.submit", payload: extraction });
   }
@@ -70,9 +75,14 @@ export function createContentController(deps: ContentControllerDeps) {
 function panelState(
   response: HistoryGetResponse | undefined,
   settings: PublicSettings | undefined,
+  extraction: PageExtractionOk,
 ): PanelState {
   const contributionEnabled = settings?.contributionEnabled ?? true;
   if (settings && settings.noticeShownAt === null) return { kind: "notice", contributionEnabled };
   if (!response?.ok) return { kind: "unavailable" };
-  return { kind: "history", history: response.history, contributionEnabled };
+  const page = {
+    price: extraction.price,
+    advertisedPrevious: extraction.context.advertisedPrevious,
+  };
+  return { kind: "history", history: response.history, contributionEnabled, page };
 }

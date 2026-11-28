@@ -1,7 +1,13 @@
-import { ExcludeInstallationRequestSchema, RestoreInstallationRequestSchema } from "@neto/shared";
+import {
+  ExcludeInstallationRequestSchema,
+  prioritizeVerification,
+  RestoreInstallationRequestSchema,
+  VerificationRequestSchema,
+} from "@neto/shared";
 import { Hono } from "hono";
 import * as v from "valibot";
 import { AdminStore } from "../adapters/d1-admin.ts";
+import { ManualVerifier } from "../adapters/verifier.ts";
 import { errorResponse, parseJsonBody, parseValue } from "../http.ts";
 import type { AppEnv } from "../index.ts";
 
@@ -64,4 +70,47 @@ adminRoutes.get("/extraction-failures", async (c) => {
     .toISOString()
     .slice(0, 10);
   return c.json({ failures: await new AdminStore(env.DB).extractionFailuresSince(since) });
+});
+
+adminRoutes.post("/verifications", async (c) => {
+  const parsed = await parseJsonBody(c, VerificationRequestSchema);
+  if (!parsed.ok) return parsed.response;
+  const { env, ids } = c.get("deps");
+  if (!(await new AdminStore(env.DB).variantExists(parsed.value.variantId))) {
+    return errorResponse(c, 404, "not_found", "Variante desconocida");
+  }
+  const id = await new ManualVerifier(env.DB, () => ids.next()).record(parsed.value);
+  return c.json({ verificationId: id }, 201);
+});
+
+const MAX_QUEUE_CANDIDATES = 1000;
+const LimitQuerySchema = v.object({
+  limit: v.optional(
+    v.pipe(v.string(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(200)),
+    "50",
+  ),
+});
+
+adminRoutes.get("/verification-queue", async (c) => {
+  const parsed = parseValue(c, LimitQuerySchema, c.req.query());
+  if (!parsed.ok) return parsed.response;
+  const { env, clock } = c.get("deps");
+  const candidates = await new AdminStore(env.DB).verificationCandidates(
+    clock.now(),
+    MAX_QUEUE_CANDIDATES,
+  );
+  const byId = new Map(candidates.map((candidate) => [candidate.observationId, candidate]));
+  const queue = prioritizeVerification(candidates)
+    .slice(0, parsed.value.limit)
+    .map((entry) => {
+      const candidate = byId.get(entry.observationId);
+      return {
+        ...entry,
+        variantId: candidate?.variantId,
+        price: candidate?.price,
+        observedAt: candidate?.observedAt,
+        status: candidate?.status,
+      };
+    });
+  return c.json({ queue });
 });
