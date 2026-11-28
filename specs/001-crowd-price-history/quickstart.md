@@ -103,3 +103,19 @@ API_ORIGIN=https://<dominio-api> npm run -w extension build
 
 Bloqueante antes del lanzamiento público: validar los términos de uso de ML (pregunta abierta 3)
 y completar la auditoría manual de SC-002/SC-003/SC-009.
+
+## Registro de validación
+
+**2026-11-28** (implementación inicial, Node 22.23, Chromium de Playwright r1255):
+
+| Sección | Resultado |
+| --- | --- |
+| §1 | `npm run check` en verde: 380 pruebas (suite completa en ~15 s), cobertura 87,8 % global, ≥ 90 % en `domain` y `adapters`, `web-ext lint` sin avisos |
+| §2 | Migración y semilla aplicadas; `MLM000001` devuelve 60 puntos; un producto inexistente, `200` con historial vacío |
+| §3 | Build de Chrome y Firefox con `API_ORIGIN=http://localhost:8787` |
+| §4 | 13 e2e en verde: 4.1–4.11 (4.10 vía `__netoPollWatches`, equivalente a `dev:fire-alarm`) + SC-001 (20 cargas: panel < 200 ms, historial < 2 s) |
+| §5 | 7 pruebas de integridad en verde (SC-006, FR-012d, FR-012e, FR-012f, SC-008) |
+| §6, §7 | Pendientes para una persona del equipo (prueba de humo manual en Firefox y despliegue) |
+
+Notas: los escenarios usan los IDs de los fixtures reales (D31); "sin stock" es un fixture sintético
+hasta tener una captura real (D18).

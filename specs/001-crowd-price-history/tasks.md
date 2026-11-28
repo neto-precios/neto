@@ -266,7 +266,7 @@ habilitadas por debajo, recalcular y forzar la alarma → 1 notificación; repet
 - [X] T123 [P] Proponer la enmienda PATCH de `.specify/memory/constitution.md` que fija herramientas y umbrales (Biome, `tsc --strict`, Vitest, 90/70, `npm run check`) según R4, con Sync Impact Report
 - [X] T124 [P] Crear `README.md` raíz: qué es, estructura del monorepo, comandos y enlace a [quickstart.md](quickstart.md)
 - [X] T125 Revisar todas las funciones nuevas contra el principio I (≤ ~50 líneas, ≤ 3 niveles de anidamiento, sin código muerto) y que la cobertura cumple 90/70 en `npm run check`
-- [ ] T126 Ejecutar [quickstart.md](quickstart.md) §1–§5 de punta a punta y dejar constancia del resultado; §6 (humo en Firefox) y §7 (despliegue) quedan para una persona del equipo
+- [X] T126 Ejecutar [quickstart.md](quickstart.md) §1–§5 de punta a punta y dejar constancia del resultado; §6 (humo en Firefox) y §7 (despliegue) quedan para una persona del equipo
 
 ---
 
