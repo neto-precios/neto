@@ -7,7 +7,7 @@
     "build": "tsx scripts/build.ts",
     "test": "vitest run --project extension",
     "test:e2e": "playwright test",
-    "lint:firefox": "web-ext lint -s dist/firefox",
+    "lint:firefox": "web-ext lint -s dist/firefox --warnings-as-errors",
     "dev:fire-alarm": "tsx scripts/fire-alarm.ts"
   },
   "dependencies": {

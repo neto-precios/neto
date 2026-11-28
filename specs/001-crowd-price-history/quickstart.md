@@ -7,7 +7,7 @@ ejecutarlo y qué esperar.
 ## Requisitos previos
 
 - Node.js 22 LTS y npm 10+.
-- Chromium/Chrome reciente y Firefox ≥ 128 (prueba de humo).
+- Chromium/Chrome reciente y Firefox ≥ 140 (prueba de humo; ver D30 en `docs/arquitectura.md`).
 - `npx playwright install chromium` (solo para e2e).
 - Para desplegar: cuenta de Cloudflare con *Workers Paid* y `npx wrangler login`.
 

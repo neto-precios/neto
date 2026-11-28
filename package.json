@@ -17,7 +17,8 @@
     "typecheck": "tsc -p packages/shared --noEmit && tsc -p extension --noEmit && tsc -p worker --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run lint:firefox",
+    "lint:firefox": "API_ORIGIN=http://localhost:8787 npm run -w extension build && npm run -w extension lint:firefox"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

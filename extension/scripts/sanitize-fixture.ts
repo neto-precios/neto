@@ -121,12 +121,14 @@ const REMOVED_ELEMENTS =
 
 function cleanElement(element: Element): void {
   for (const removed of element.querySelectorAll(REMOVED_ELEMENTS)) removed.remove();
-  for (const node of [element, ...element.querySelectorAll("*")]) {
-    for (const attribute of [...node.attributes]) {
-      if (!KEPT_ATTRIBUTES.has(attribute.name)) node.removeAttribute(attribute.name);
-      else if (attribute.name === "href")
-        node.setAttribute("href", attribute.value.split(/[?#]/)[0] ?? "");
-    }
+  for (const node of [element, ...element.querySelectorAll("*")]) cleanAttributes(node);
+}
+
+function cleanAttributes(node: Element): void {
+  for (const attribute of [...node.attributes]) {
+    if (!KEPT_ATTRIBUTES.has(attribute.name)) node.removeAttribute(attribute.name);
+    else if (attribute.name === "href")
+      node.setAttribute("href", attribute.value.split(/[?#]/)[0] ?? "");
   }
 }
 

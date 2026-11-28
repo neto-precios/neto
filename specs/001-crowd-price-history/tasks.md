@@ -260,12 +260,12 @@ habilitadas por debajo, recalcular y forzar la alarma → 1 notificación; repet
 
 **Purpose**: Firefox, rendimiento, documentación, gobernanza y validación final.
 
-- [ ] T120 [P] Añadir `web-ext lint -s extension/dist/firefox` al script `check` (tras el build) y a `.github/workflows/ci.yml`; confirmar las categorías de `data_collection_permissions` en `extension/manifests/firefox.json` (pendiente de R18)
-- [ ] T121 [P] Añadir en `extension/tests/e2e/history.spec.ts` una aserción de rendimiento: panel (historial o vacío) visible < 2 s en 20 cargas consecutivas (SC-001) y `loading` < 200 ms
-- [ ] T122 [P] Actualizar `docs/arquitectura.md` con las decisiones tomadas durante la implementación (respuesta a la pregunta abierta 1, ajustes de selectores, desviaciones del plan)
-- [ ] T123 [P] Proponer la enmienda PATCH de `.specify/memory/constitution.md` que fija herramientas y umbrales (Biome, `tsc --strict`, Vitest, 90/70, `npm run check`) según R4, con Sync Impact Report
-- [ ] T124 [P] Crear `README.md` raíz: qué es, estructura del monorepo, comandos y enlace a [quickstart.md](quickstart.md)
-- [ ] T125 Revisar todas las funciones nuevas contra el principio I (≤ ~50 líneas, ≤ 3 niveles de anidamiento, sin código muerto) y que la cobertura cumple 90/70 en `npm run check`
+- [X] T120 [P] Añadir `web-ext lint -s extension/dist/firefox` al script `check` (tras el build) y a `.github/workflows/ci.yml`; confirmar las categorías de `data_collection_permissions` en `extension/manifests/firefox.json` (pendiente de R18)
+- [X] T121 [P] Añadir en `extension/tests/e2e/history.spec.ts` una aserción de rendimiento: panel (historial o vacío) visible < 2 s en 20 cargas consecutivas (SC-001) y `loading` < 200 ms
+- [X] T122 [P] Actualizar `docs/arquitectura.md` con las decisiones tomadas durante la implementación (respuesta a la pregunta abierta 1, ajustes de selectores, desviaciones del plan)
+- [X] T123 [P] Proponer la enmienda PATCH de `.specify/memory/constitution.md` que fija herramientas y umbrales (Biome, `tsc --strict`, Vitest, 90/70, `npm run check`) según R4, con Sync Impact Report
+- [X] T124 [P] Crear `README.md` raíz: qué es, estructura del monorepo, comandos y enlace a [quickstart.md](quickstart.md)
+- [X] T125 Revisar todas las funciones nuevas contra el principio I (≤ ~50 líneas, ≤ 3 niveles de anidamiento, sin código muerto) y que la cobertura cumple 90/70 en `npm run check`
 - [ ] T126 Ejecutar [quickstart.md](quickstart.md) §1–§5 de punta a punta y dejar constancia del resultado; §6 (humo en Firefox) y §7 (despliegue) quedan para una persona del equipo
 
 ---

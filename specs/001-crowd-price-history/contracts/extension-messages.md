@@ -17,12 +17,14 @@ valida; uno inválido se descarta y se registra (principio V).
 | --- | --- | --- |
 | `history.get` | `{ product, variantKey }` | `{ ok: true, history: HistoryResponse } \| { ok: false, error: "unavailable" }` |
 | `observation.submit` | `PageExtraction` con `ok: true` | `{ result: "sent" \| "duplicate" \| "skipped_disabled" \| "skipped_notice_pending" \| "rate_limited" \| "failed" }` |
-| `extraction.failed` | `{ reason, pageKind }` | `{ result: "sent" \| "throttled" }` |
+| `extraction.failed` | `{ reason, pageKind }` | `{ result: "sent" \| "throttled" \| "skipped" }` |
 | `settings.get` | `{}` | `Settings` sin `installationId` |
+| `settings.setContribution` | `{ enabled }` | `{ ok: true }` (añadido en implementación, D23) |
 | `notice.markShown` | `{}` | `{ ok: true }` |
 | `watch.add` | `{ variantId, productUrl, title, attributesLabel, currency, targetPriceMinor }` | `{ ok: true } \| { ok: false, error: "limit_reached" }` |
 | `watch.remove` | `{ variantId }` | `{ ok: true }` |
 | `watch.get` | `{ variantId }` | `Watch \| null` |
+| `watch.list` | `{}` | `Watch[]` (página de opciones; añadido en implementación, D23) |
 
 El content script **nunca** recibe ni envía el `installationId`; lo añade el background al llamar a
 `POST /v1/observations`.

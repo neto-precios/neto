@@ -22,19 +22,25 @@ export interface PollDeps {
 export async function pollWatches(deps: PollDeps): Promise<void> {
   const watches = await deps.watches.list();
   for (let i = 0; i < watches.length; i += MAX_LATEST_BATCH) {
-    const batch = watches.slice(i, i + MAX_LATEST_BATCH);
-    try {
-      const response = await deps.getLatest(batch.map((w) => w.variantId));
-      for (const latest of response.variants) {
-        const watch = batch.find((w) => w.variantId === latest.variantId);
-        if (watch) await applyLatest(deps, watch, latest);
-      }
-    } catch (error) {
-      deps.logger.warn("watch_poll_failed", {
-        batchSize: batch.length,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
+    await pollBatch(deps, watches.slice(i, i + MAX_LATEST_BATCH));
+  }
+}
+
+/** Un lote fallido se registra y no interrumpe los demás. */
+async function pollBatch(deps: PollDeps, batch: Watch[]): Promise<void> {
+  let response: LatestResponse;
+  try {
+    response = await deps.getLatest(batch.map((w) => w.variantId));
+  } catch (error) {
+    deps.logger.warn("watch_poll_failed", {
+      batchSize: batch.length,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return;
+  }
+  for (const latest of response.variants) {
+    const watch = batch.find((w) => w.variantId === latest.variantId);
+    if (watch) await applyLatest(deps, watch, latest);
   }
 }
 
