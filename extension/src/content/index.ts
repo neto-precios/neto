@@ -17,7 +17,9 @@ const reportRenderError = (error: unknown) =>
   });
 
 function mount(): void {
-  if (panel) return;
+  // ML puede volver a renderizar el bloque donde está el panel (p. ej. al cambiar de variante):
+  // si el host quedó fuera del documento, se monta de nuevo.
+  if (panel?.mounted.host.isConnected) return;
   const mounted = mountPanel(document);
   panel = {
     mounted,

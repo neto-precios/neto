@@ -10,3 +10,4 @@ playwright-report/
 test-results/
 web-ext-artifacts/
 .DS_Store
+dist-e2e/

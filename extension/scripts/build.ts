@@ -1,5 +1,6 @@
 // Construye la extensión para Chrome y Firefox: un bundle IIFE por punto de entrada y un
 // manifest.json por navegador (base + específico). Uso: API_ORIGIN=https://… npm run build
+// BUILD_OUT_DIR cambia la carpeta de salida (por defecto dist/); los e2e la usan para una build sin servicio.
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
@@ -49,7 +50,7 @@ async function buildBrowser(
   apiOrigin: string,
   version: string,
 ) {
-  const outDir = path.join(ROOT, "dist", browser);
+  const outDir = path.join(path.resolve(ROOT, process.env.BUILD_OUT_DIR ?? "dist"), browser);
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   await build({

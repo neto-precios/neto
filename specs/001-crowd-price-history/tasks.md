@@ -135,8 +135,8 @@ muestra datos de la anterior (quickstart 4.2, 4.3 en su parte de panel, 4.4, 4.1
 - [X] T059 [US1] Implementar `extension/src/content/panel/mount.ts`; pasar T048
 - [X] T060 [US1] Implementar `extension/src/content/page-watcher.ts`; pasar T049
 - [X] T061 [US1] Implementar `extension/src/content/index.ts`: extrae con el adaptador → monta el panel en `loading` en < 200 ms → `history.get` → `render`; variante incierta → `uncertain`; todo envuelto en `try/catch` para que un fallo nunca afecte a la página (FR-005)
-- [ ] T062 [US1] Crear `extension/playwright.config.ts` y `extension/tests/e2e/support.ts`: Chromium con la extensión de `dist/chrome` (build con `API_ORIGIN=http://localhost:8787`), `page.route` que sirve los fixtures para `https://www.mercadolibre.com.mx/**` y `https://articulo.mercadolibre.com.mx/**`, y `wrangler dev` con D1 local migrado y sembrado (R21)
-- [ ] T063 [US1] E2E en `extension/tests/e2e/history.spec.ts`: 4.2 (panel con historial en < 2 s; 30 d recalcula), 4.3 (estado vacío), 4.4 (cambio de variante → otra variante o `uncertain`, nunca la anterior), 4.11 (servicio detenido → «Historial no disponible ahora», página intacta)
+- [X] T062 [US1] Crear `extension/playwright.config.ts` y `extension/tests/e2e/support.ts`: Chromium con la extensión de `dist/chrome` (build con `API_ORIGIN=http://localhost:8787`), `page.route` que sirve los fixtures para `https://www.mercadolibre.com.mx/**` y `https://articulo.mercadolibre.com.mx/**`, y `wrangler dev` con D1 local migrado y sembrado (R21)
+- [X] T063 [US1] E2E en `extension/tests/e2e/history.spec.ts`: 4.2 (panel con historial en < 2 s; 30 d recalcula), 4.3 (estado vacío), 4.4 (cambio de variante → otra variante o `uncertain`, nunca la anterior), 4.11 (servicio detenido → «Historial no disponible ahora», página intacta)
 
 **Checkpoint**: US1 funciona sola con datos semilla — MVP visible.
 

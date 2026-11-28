@@ -9,12 +9,9 @@ export interface MountedPanel {
   root: ShadowRoot;
 }
 
-const roots = new WeakMap<HTMLElement, ShadowRoot>();
-
 export function mountPanel(doc: Document): MountedPanel {
   const existing = doc.querySelector<HTMLElement>(HOST_SELECTOR);
-  const existingRoot = existing ? roots.get(existing) : undefined;
-  if (existing && existingRoot) return { host: existing, root: existingRoot };
+  if (existing?.shadowRoot) return { host: existing, root: existing.shadowRoot };
 
   const host = doc.createElement("div");
   const anchor = doc.querySelector(PRICE_CONTAINER);
@@ -25,10 +22,9 @@ export function mountPanel(doc: Document): MountedPanel {
     host.dataset.netoPanel = "floating";
     doc.body.append(host);
   }
-  // Modo cerrado: los scripts de la página no pueden leer ni alterar el panel.
-  const root = host.attachShadow({ mode: "closed" });
-  roots.set(host, root);
-  return { host, root };
+  // Modo abierto: el panel solo muestra datos públicos y así es accesible para tecnologías de
+  // apoyo y para los e2e. El aislamiento de estilos es el mismo que en modo cerrado.
+  return { host, root: host.attachShadow({ mode: "open" }) };
 }
 
 /** Ejecuta un renderizado; si falla, deja el panel vacío en vez de propagar el error. */

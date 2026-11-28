@@ -72,6 +72,19 @@ describe("page-watcher", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it("vuelve a observar el contenedor del precio si la página lo sustituye", async () => {
+    const { onChange } = start();
+    href = "https://www.mercadolibre.com.mx/x/p/MLM5";
+    document.body.innerHTML =
+      '<div class="ui-pdp-price__main-container"><span id="p">1</span></div>';
+    vi.advanceTimersByTime(500);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const price = document.getElementById("p");
+    if (price) price.textContent = "2";
+    await vi.advanceTimersByTimeAsync(300);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   it("stop deja de observar", () => {
     const { watcher, onChange } = start();
     watcher.stop();

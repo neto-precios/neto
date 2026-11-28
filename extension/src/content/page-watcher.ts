@@ -20,17 +20,22 @@ export function createPageWatcher(deps: PageWatcherDeps) {
   let debounce: ReturnType<typeof setTimeout> | undefined;
   let observer: MutationObserver | undefined;
 
+  function changed(): void {
+    observePriceContainer(); // el contenedor pudo haberse sustituido
+    deps.onChange();
+  }
+
   function checkHref(): void {
     if (deps.location.href === lastHref) return;
     lastHref = deps.location.href;
-    deps.onChange();
+    changed();
   }
 
   const onPopState = () => checkHref();
 
   function onMutation(): void {
     clearTimeout(debounce);
-    debounce = setTimeout(() => deps.onChange(), MUTATION_DEBOUNCE_MS);
+    debounce = setTimeout(changed, MUTATION_DEBOUNCE_MS);
   }
 
   function start(): void {
@@ -38,11 +43,15 @@ export function createPageWatcher(deps: PageWatcherDeps) {
       if (deps.isVisible()) checkHref();
     }, POLL_MS);
     deps.window.addEventListener("popstate", onPopState);
+    observePriceContainer();
+  }
+
+  function observePriceContainer(): void {
+    observer?.disconnect();
     const container = deps.document.querySelector(PRICE_CONTAINER);
-    if (container) {
-      observer = new MutationObserver(onMutation);
-      observer.observe(container, { childList: true, subtree: true, characterData: true });
-    }
+    if (!container) return;
+    observer = new MutationObserver(onMutation);
+    observer.observe(container, { childList: true, subtree: true, characterData: true });
   }
 
   function stop(): void {
