@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { NetLimiter } from "../../src/routes/telemetry.ts";
 import {
   ADMIN,
   eligibleInstallation,
@@ -46,6 +47,35 @@ describe("POST /v1/extraction-failures", () => {
     for (let i = 0; i < 61; i++)
       last = (await api.post("/v1/extraction-failures", failure, headers)).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("NetLimiter", () => {
+  const HOUR = 3_600_000;
+
+  it("limita al superar el máximo por ventana", () => {
+    const limiter = new NetLimiter(2, HOUR, 100);
+    expect([0, 1, 2].map((t) => limiter.hit("net", t))).toEqual([false, false, true]);
+    expect(limiter.hit("net", HOUR + 3)).toBe(false);
+  });
+
+  it("purga las redes sin envíos en la ventana, no solo la consultada", () => {
+    const limiter = new NetLimiter(60, HOUR, 10_000);
+    for (let i = 0; i < 500; i++) limiter.hit(`net-${i}`, 0);
+    expect(limiter.size).toBe(500);
+    limiter.hit("otra", HOUR + 1);
+    expect(limiter.size).toBe(1);
+  });
+
+  it("no supera el tope de redes aunque todas estén dentro de la ventana", () => {
+    const limiter = new NetLimiter(1, HOUR, 3);
+    for (let i = 0; i < 50; i++) limiter.hit(`net-${i}`, i);
+    expect(limiter.size).toBe(3);
+  });
+
+  it("guarda a lo sumo limit + 1 marcas por red y sigue limitando", () => {
+    const limiter = new NetLimiter(2, HOUR, 10);
+    for (let t = 0; t < 1000; t++) expect(limiter.hit("net", t)).toBe(t >= 2);
   });
 });
 
