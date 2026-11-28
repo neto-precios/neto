@@ -70,6 +70,7 @@ try {
     document,
     location,
     isVisible: () => document.visibilityState === "visible",
+    isPanelDetached: () => panel !== null && !panel.mounted.host.isConnected,
     onChange: refresh,
   }).start();
   // settings.changed: aceptar el aviso o cambiar la contribución vuelve a pintar el panel (y, si

@@ -44,6 +44,28 @@ describe("page-watcher", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it("si ML vuelve a renderizar y saca el panel del documento, avisa para montarlo otra vez", () => {
+    let detached = false;
+    const onChange = vi.fn(() => {
+      detached = false; // el content script vuelve a montar el panel
+    });
+    createPageWatcher({
+      window,
+      document,
+      location,
+      isVisible: () => visibility === "visible",
+      isPanelDetached: () => detached,
+      onChange,
+    }).start();
+    vi.advanceTimersByTime(1000);
+    expect(onChange).not.toHaveBeenCalled();
+    detached = true;
+    vi.advanceTimersByTime(500);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it("no sondea con la pestaña oculta", () => {
     const { onChange } = start();
     visibility = "hidden";

@@ -11,6 +11,8 @@ export interface PageWatcherDeps {
   document: Document;
   location: { readonly href: string };
   isVisible: () => boolean;
+  /** True si el panel se montó y ML lo sacó del documento al volver a renderizar su bloque. */
+  isPanelDetached?: () => boolean;
   onChange: () => void;
 }
 
@@ -40,7 +42,13 @@ export function createPageWatcher(deps: PageWatcherDeps) {
 
   function start(): void {
     poll = setInterval(() => {
-      if (deps.isVisible()) checkHref();
+      if (!deps.isVisible()) return;
+      if (deps.isPanelDetached?.()) {
+        // ML sustituyó el bloque donde estaba el panel (y con él el contenedor observado).
+        changed();
+        return;
+      }
+      checkHref();
     }, POLL_MS);
     deps.window.addEventListener("popstate", onPopState);
     observePriceContainer();
