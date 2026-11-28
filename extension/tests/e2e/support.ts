@@ -89,3 +89,49 @@ export function panel(page: Page) {
 }
 
 export { expect };
+
+// --- Estado del servicio (D1 local del e2e) ---
+
+const D1_DIR = path.resolve(ROOT, "../worker/.wrangler/e2e/v3/d1/miniflare-D1DatabaseObject");
+
+/** Consulta de solo lectura sobre la D1 local de `wrangler dev` (node:sqlite). */
+export async function queryD1<T>(sql: string): Promise<T[]> {
+  const { DatabaseSync } = await import("node:sqlite");
+  const file = readdirSync(D1_DIR).find((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
+  if (!file) throw new Error(`No se encontró la D1 local en ${D1_DIR}`);
+  const db = new DatabaseSync(path.join(D1_DIR, file), { readOnly: true });
+  try {
+    return db.prepare(sql).all() as T[];
+  } finally {
+    db.close();
+  }
+}
+
+export async function observationCount(): Promise<number> {
+  const [row] = await queryD1<{ n: number }>("SELECT COUNT(*) AS n FROM observations");
+  return row?.n ?? 0;
+}
+
+export async function extractionFailureCount(): Promise<number> {
+  const [row] = await queryD1<{ n: number | null }>(
+    "SELECT SUM(count) AS n FROM extraction_failures",
+  );
+  return row?.n ?? 0;
+}
+
+/** Acepta el aviso de primer uso desde el panel en página (FR-010). */
+export async function acceptNoticeInPanel(page: Page): Promise<void> {
+  await panel(page).getByRole("button", { name: "Entendido" }).click();
+}
+
+/** Acepta el aviso desde la página de bienvenida (para páginas donde el panel no se monta). */
+export async function acceptNoticeInOnboarding(
+  context: BrowserContext,
+  extensionId: string,
+): Promise<void> {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/onboarding.html`);
+  await page.getByRole("button", { name: "Entendido" }).click();
+  await expect(page.getByText("Listo.")).toBeVisible();
+  await page.close();
+}

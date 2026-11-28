@@ -98,4 +98,16 @@ describe("panel", () => {
     view.show({ kind: "history", history: history([hp(1, 275972)]), contributionEnabled: true });
     expect(stat("current")).toBe("$2,759.72");
   });
+
+  it("notice explica qué se aporta, permite desactivar y aceptar (FR-010)", () => {
+    const { view, text, root, onAction } = setup();
+    view.show({ kind: "notice", contributionEnabled: true });
+    expect(text()).toContain(STRINGS.noticeBody);
+    const toggle = root.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    expect(toggle?.checked).toBe(true);
+    toggle?.click();
+    expect(onAction).toHaveBeenCalledWith({ type: "contribution.set", enabled: false });
+    root.querySelector<HTMLButtonElement>("button[data-action='notice.accept']")?.click();
+    expect(onAction).toHaveBeenCalledWith({ type: "notice.accept" });
+  });
 });

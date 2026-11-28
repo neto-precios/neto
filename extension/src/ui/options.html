@@ -3,9 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Neto</title>
+    <title>Opciones de Neto</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1f1f1f; line-height: 1.5; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eee; }
+      button { font: inherit; cursor: pointer; }
+    </style>
   </head>
   <body>
+    <h1>Opciones de Neto</h1>
+    <section>
+      <h2>Contribución</h2>
+      <label><input type="checkbox" id="contribution" /> Aportar precios de forma anónima</label>
+      <p>Si la desactivas, Neto sigue mostrando el historial pero no envía nada.</p>
+    </section>
+    <section id="watches-section">
+      <h2>Productos seguidos</h2>
+      <p id="watches-empty">Aún no sigues ningún producto.</p>
+      <table id="watches" hidden>
+        <thead><tr><th>Producto</th><th>Último precio</th><th>Objetivo</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
     <script src="options.js"></script>
   </body>
 </html>

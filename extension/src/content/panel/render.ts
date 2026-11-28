@@ -15,6 +15,7 @@ export type PanelState =
   | { kind: "loading" }
   | { kind: "unavailable" }
   | { kind: "uncertain" }
+  | { kind: "notice"; contributionEnabled: boolean }
   | { kind: "history"; history: HistoryResponse; contributionEnabled: boolean };
 
 export type PanelAction = { type: string; [key: string]: unknown };
@@ -61,6 +62,8 @@ export function createPanelView(
         return [h(doc, "p", { class: "neto-muted" }, STRINGS.unavailable)];
       case "uncertain":
         return [h(doc, "p", { class: "neto-muted" }, STRINGS.uncertain)];
+      case "notice":
+        return noticeContent(state.contributionEnabled);
       case "history":
         return historyContent(state);
     }
@@ -108,6 +111,33 @@ export function createPanelView(
           ),
       legend(),
     ].filter((node): node is HTMLElement => node !== null);
+  }
+
+  /** Aviso de primer uso (FR-010): qué se aporta, interruptor y aceptación. */
+  function noticeContent(contributionEnabled: boolean): Node[] {
+    const toggle = h(doc, "input", { type: "checkbox" }) as HTMLInputElement;
+    toggle.checked = contributionEnabled;
+    // "click" en lugar de "change": se dispara tras cambiar `checked` en todos los entornos.
+    toggle.addEventListener("click", () =>
+      options.onAction({ type: "contribution.set", enabled: toggle.checked }),
+    );
+    const accept = h(
+      doc,
+      "button",
+      { type: "button", "data-action": "notice.accept" },
+      STRINGS.noticeAccept,
+    );
+    accept.addEventListener("click", () => options.onAction({ type: "notice.accept" }));
+    return [
+      h(doc, "p", {}, STRINGS.noticeBody),
+      h(
+        doc,
+        "div",
+        { class: "neto-actions" },
+        h(doc, "label", {}, toggle, ` ${STRINGS.contributionToggle}`),
+        accept,
+      ),
+    ];
   }
 
   function rangeSelector(): HTMLElement {

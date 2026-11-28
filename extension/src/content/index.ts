@@ -4,7 +4,12 @@ import { createContentController } from "./controller.ts";
 import { sendToBackground } from "./messaging.ts";
 import { createPageWatcher } from "./page-watcher.ts";
 import { type MountedPanel, mountPanel, safeRender } from "./panel/mount.ts";
-import { createPanelView, type PanelState, type PanelView } from "./panel/render.ts";
+import {
+  createPanelView,
+  type PanelAction,
+  type PanelState,
+  type PanelView,
+} from "./panel/render.ts";
 
 // Punto de entrada del content script. Todo va envuelto: un fallo de la extensión nunca debe
 // afectar a la página de Mercado Libre (FR-005).
@@ -21,10 +26,10 @@ function mount(): void {
   // si el host quedó fuera del documento, se monta de nuevo.
   if (panel?.mounted.host.isConnected) return;
   const mounted = mountPanel(document);
-  panel = {
-    mounted,
-    view: createPanelView(mounted.root, { now: () => Date.now(), onAction: () => {} }),
+  const onAction = (action: PanelAction) => {
+    controller.handleAction(action).catch(reportRenderError);
   };
+  panel = { mounted, view: createPanelView(mounted.root, { now: () => Date.now(), onAction }) };
 }
 
 function show(state: PanelState): void {
@@ -56,6 +61,11 @@ try {
     isVisible: () => document.visibilityState === "visible",
     onChange: refresh,
   }).start();
+  // settings.changed: aceptar el aviso o cambiar la contribución vuelve a pintar el panel (y, si
+  // procede, envía la observación de esta visita).
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && "settings" in changes) refresh();
+  });
 } catch (error) {
   reportRenderError(error);
 }

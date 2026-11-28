@@ -27,11 +27,12 @@ const okExtraction: PageExtraction = {
 function setup(
   extraction: PageExtraction,
   historyResponse: unknown = { ok: true, history: history([hp(1, 1000)]) },
+  settings: unknown = { contributionEnabled: true, noticeShownAt: 1 },
 ) {
   const shown: Array<{ kind: string }> = [];
   const send = vi.fn(async (message: { type: string }) => {
     if (message.type === "history.get") return historyResponse;
-    if (message.type === "settings.get") return { contributionEnabled: true, noticeShownAt: 1 };
+    if (message.type === "settings.get") return settings;
     return undefined;
   });
   const controller = createContentController({
@@ -66,6 +67,10 @@ describe("content controller", () => {
     await controller.refresh();
     expect(shown.at(-1)?.kind).toBe("uncertain");
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "history.get" }));
+    expect(send).toHaveBeenCalledWith({
+      type: "extraction.failed",
+      payload: { reason: "variant_ambiguous", pageKind: "catalog" },
+    });
   });
 
   it("fuera de una página de producto no monta nada", async () => {
@@ -112,5 +117,46 @@ describe("content controller", () => {
     expect(shown.filter((s) => s.kind === "history").map((s) => s.history?.variantId)).toEqual([
       "rosa",
     ]);
+  });
+
+  it("tras mostrar el historial envía la observación", async () => {
+    const { controller, send } = setup(okExtraction);
+    await controller.refresh();
+    expect(send).toHaveBeenCalledWith({ type: "observation.submit", payload: okExtraction });
+  });
+
+  it("una extracción fallida se reporta; sin variante incierta no se monta el panel", async () => {
+    const { controller, shown, send } = setup({
+      ok: false,
+      reason: "price_sources_disagree",
+      pageKind: "item",
+    });
+    await controller.refresh();
+    expect(shown).toEqual([]);
+    expect(send).toHaveBeenCalledWith({
+      type: "extraction.failed",
+      payload: { reason: "price_sources_disagree", pageKind: "item" },
+    });
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "observation.submit" }));
+  });
+
+  it("muestra el aviso de primer uso mientras no se haya aceptado", async () => {
+    const { controller, shown } = setup(okExtraction, undefined, {
+      contributionEnabled: true,
+      noticeShownAt: null,
+    });
+    await controller.refresh();
+    expect(shown.at(-1)).toEqual({ kind: "notice", contributionEnabled: true });
+  });
+
+  it("las acciones del panel se envían al background", async () => {
+    const { controller, send } = setup(okExtraction);
+    await controller.handleAction({ type: "notice.accept" });
+    await controller.handleAction({ type: "contribution.set", enabled: false });
+    expect(send).toHaveBeenCalledWith({ type: "notice.markShown", payload: {} });
+    expect(send).toHaveBeenCalledWith({
+      type: "settings.setContribution",
+      payload: { enabled: false },
+    });
   });
 });

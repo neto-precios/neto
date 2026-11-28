@@ -1,4 +1,11 @@
-import { type HistoryResponse, HistoryResponseSchema, type ProductRef } from "@neto/shared";
+import {
+  type ExtractionFailureRequest,
+  type HistoryResponse,
+  HistoryResponseSchema,
+  type ObservationRequest,
+  ObservationResponseSchema,
+  type ProductRef,
+} from "@neto/shared";
 import * as v from "valibot";
 
 export type ApiErrorKind = "unavailable" | "http_error" | "invalid_response";
@@ -86,7 +93,27 @@ export function createApiClient(deps: ApiClientDeps) {
     return validate("getHistory", HistoryResponseSchema, raw);
   }
 
-  return { getHistory, send, validate, expectStatus };
+  const postJson = (operation: string, path: string, body: unknown) =>
+    send(operation, path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  /** Devuelve el estado HTTP (202 aceptada, 200 duplicada, 429 limitada); otros estados lanzan. */
+  async function postObservation(body: ObservationRequest): Promise<202 | 200 | 429> {
+    const raw = await postJson("postObservation", "/v1/observations", body);
+    expectStatus("postObservation", raw, [202, 200, 429]);
+    if (raw.status !== 429) validate("postObservation", ObservationResponseSchema, raw);
+    return raw.status as 202 | 200 | 429;
+  }
+
+  async function postExtractionFailure(body: ExtractionFailureRequest): Promise<void> {
+    const raw = await postJson("postExtractionFailure", "/v1/extraction-failures", body);
+    expectStatus("postExtractionFailure", raw, [204]);
+  }
+
+  return { getHistory, postObservation, postExtractionFailure };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

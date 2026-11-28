@@ -1,4 +1,4 @@
-import { expect, fixture, panel, test } from "./support.ts";
+import { acceptNoticeInPanel, expect, fixture, panel, test } from "./support.ts";
 
 test.describe("historial (US1)", () => {
   test("4.2 muestra el historial en menos de 2 s y el rango de 30 días recalcula", async ({
@@ -7,7 +7,8 @@ test.describe("historial (US1)", () => {
     const graphite = fixture("catalog-variant-a");
     await page.goto(graphite.url);
     const box = panel(page);
-    await expect(box.getByText("Historial de precios")).toBeVisible({ timeout: 2000 });
+    await expect(box.getByRole("heading", { name: "Historial de precios" })).toBeVisible({ timeout: 2000 });
+    await acceptNoticeInPanel(page);
     await expect(box.locator('[data-stat="max"]')).toHaveText("$7,499", { timeout: 2000 });
     await expect(box.locator('[data-stat="current"]')).toHaveText("$7,099");
     await expect(box.locator('[data-stat="first"]')).toBeVisible();
@@ -18,6 +19,7 @@ test.describe("historial (US1)", () => {
 
   test("4.3 un producto sin datos muestra el estado vacío", async ({ page }) => {
     await page.goto(fixture("item-no-variants").url);
+    await acceptNoticeInPanel(page);
     await expect(
       panel(page).getByText("Aún no hay historial; tu visita empieza a construirlo"),
     ).toBeVisible();
@@ -27,6 +29,7 @@ test.describe("historial (US1)", () => {
     const graphite = fixture("catalog-variant-a");
     const stale = fixture("catalog-variant-spa-stale");
     await page.goto(graphite.url);
+    await acceptNoticeInPanel(page);
     await expect(panel(page).locator('[data-stat="current"]')).toHaveText("$7,099");
 
     // Reproduce lo que hace ML al elegir otra variante: cambia URL y DOM sin recargar; el JSON-LD
@@ -62,6 +65,7 @@ test.describe("sin servicio", () => {
   }) => {
     const graphite = fixture("catalog-variant-a");
     await page.goto(graphite.url);
+    await acceptNoticeInPanel(page);
     await expect(panel(page).getByText("Historial no disponible ahora")).toBeVisible();
     await expect(page.locator("h1.ui-pdp-title")).toHaveText(
       "Samsung Galaxy A56 5g Dual Sim 256 Gb Awesome Graphite 8 Gb Ram",

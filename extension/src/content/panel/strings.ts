@@ -3,6 +3,10 @@ import type { Money } from "@neto/shared";
 // Todos los textos del panel (contracts/extension-messages.md). Solo español en v1 (R3).
 export const STRINGS = {
   title: "Historial de precios",
+  noticeBody:
+    "Neto construye un historial de precios común con las visitas de quienes lo usan. Al ver un producto, aporta de forma anónima su precio, título y vendedor, sin tu nombre, tu cuenta ni tu ubicación.",
+  contributionToggle: "Aportar precios de forma anónima",
+  noticeAccept: "Entendido",
   loading: "Cargando historial…",
   empty: "Aún no hay historial; tu visita empieza a construirlo",
   emptyContributionDisabled:
