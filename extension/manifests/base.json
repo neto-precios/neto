@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Neto — historial de precios",
+  "short_name": "Neto",
+  "version": "0.1.0",
+  "description": "Historial de precios colaborativo y anónimo para Mercado Libre México.",
+  "permissions": ["storage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://www.mercadolibre.com.mx/*",
+    "https://articulo.mercadolibre.com.mx/*",
+    "<API_ORIGIN>/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.mercadolibre.com.mx/*", "https://articulo.mercadolibre.com.mx/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}
