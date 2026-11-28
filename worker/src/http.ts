@@ -49,3 +49,15 @@ export function parseValue<S extends v.GenericSchema>(
     response: errorResponse(c, 400, "invalid_request", describeIssues(result.issues)),
   };
 }
+
+/** Usa `waitUntil` cuando hay contexto de ejecución (producción); si no (pruebas), espera. */
+export async function runInBackground(c: Context, task: Promise<unknown>): Promise<void> {
+  let ctx: { waitUntil(promise: Promise<unknown>): void } | undefined;
+  try {
+    ctx = c.executionCtx;
+  } catch {
+    ctx = undefined; // Hono lanza si la petición no trae ExecutionContext.
+  }
+  if (ctx) ctx.waitUntil(task);
+  else await task;
+}

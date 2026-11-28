@@ -1,5 +1,6 @@
 import { consoleLogger } from "../log.ts";
 import { createApiClient } from "./api-client.ts";
+import { createHistoryHandler } from "./history.ts";
 import { createMessageRouter, type MessageHandlers } from "./message-router.ts";
 import { createSettingsStore } from "./settings.ts";
 
@@ -10,12 +11,13 @@ const settings = createSettingsStore({
   logger,
   newInstallationId: () => crypto.randomUUID(),
 });
-export const api = createApiClient({
+const api = createApiClient({
   fetch: (...args) => fetch(...args),
   apiOrigin: __API_ORIGIN__,
 });
 
 const handlers: MessageHandlers = {
+  "history.get": createHistoryHandler(api, logger),
   "settings.get": async () => {
     const { contributionEnabled, noticeShownAt } = await settings.get();
     return { contributionEnabled, noticeShownAt };

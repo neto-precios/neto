@@ -1,2 +1,59 @@
-// Se completa en US1 (T061): extracción, panel y observación de cambios de variante.
-export {};
+import { extractProductPage } from "../adapters/mercadolibre/extract-product-page.ts";
+import { consoleLogger } from "../log.ts";
+import { createContentController } from "./controller.ts";
+import { sendToBackground } from "./messaging.ts";
+import { createPageWatcher } from "./page-watcher.ts";
+import { type MountedPanel, mountPanel, safeRender } from "./panel/mount.ts";
+import { createPanelView, type PanelState, type PanelView } from "./panel/render.ts";
+
+// Punto de entrada del content script. Todo va envuelto: un fallo de la extensión nunca debe
+// afectar a la página de Mercado Libre (FR-005).
+const logger = consoleLogger;
+let panel: { mounted: MountedPanel; view: PanelView } | null = null;
+
+const reportRenderError = (error: unknown) =>
+  logger.error("panel_render_failed", {
+    message: error instanceof Error ? error.message : String(error),
+  });
+
+function mount(): void {
+  if (panel) return;
+  const mounted = mountPanel(document);
+  panel = {
+    mounted,
+    view: createPanelView(mounted.root, { now: () => Date.now(), onAction: () => {} }),
+  };
+}
+
+function show(state: PanelState): void {
+  if (!panel) return;
+  const { mounted, view } = panel;
+  safeRender(mounted.root, () => view.show(state), reportRenderError);
+}
+
+const controller = createContentController({
+  extract: () => extractProductPage(document, new URL(location.href)),
+  send: sendToBackground,
+  view: { show },
+  mount,
+});
+
+function refresh(): void {
+  controller.refresh().catch((error: unknown) => {
+    reportRenderError(error);
+    if (panel) panel.mounted.root.replaceChildren();
+  });
+}
+
+try {
+  refresh();
+  createPageWatcher({
+    window,
+    document,
+    location,
+    isVisible: () => document.visibilityState === "visible",
+    onChange: refresh,
+  }).start();
+} catch (error) {
+  reportRenderError(error);
+}

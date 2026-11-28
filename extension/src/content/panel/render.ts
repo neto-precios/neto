@@ -1,0 +1,176 @@
+import {
+  computeStats,
+  type HistoryRange,
+  type HistoryResponse,
+  type HistoryStats,
+  isConfirmed,
+  RANGE_DAYS,
+} from "@neto/shared";
+import { renderChart } from "./chart-svg.ts";
+import { h } from "./dom.ts";
+import { formatDate, formatMoney, STRINGS } from "./strings.ts";
+import { PANEL_CSS } from "./styles.ts";
+
+export type PanelState =
+  | { kind: "loading" }
+  | { kind: "unavailable" }
+  | { kind: "uncertain" }
+  | { kind: "history"; history: HistoryResponse; contributionEnabled: boolean };
+
+export type PanelAction = { type: string; [key: string]: unknown };
+
+export interface PanelViewOptions {
+  now: () => number;
+  onAction: (action: PanelAction) => void;
+}
+
+export interface PanelView {
+  show(state: PanelState): void;
+}
+
+const CHART_SIZE = { width: 300, height: 90, padding: 6 };
+const RANGES: HistoryRange[] = ["30d", "90d", "all"];
+const DAY_MS = 86_400_000;
+
+/** Vista del panel. El rango elegido se aplica localmente, sin pedir datos otra vez (FR-003). */
+export function createPanelView(
+  root: ShadowRoot | HTMLElement,
+  options: PanelViewOptions,
+): PanelView {
+  const doc = root.ownerDocument ?? document;
+  let range: HistoryRange = "90d";
+  let current: PanelState | null = null;
+
+  function show(state: PanelState): void {
+    current = state;
+    const body = h(
+      doc,
+      "section",
+      { class: "neto", "aria-label": STRINGS.title },
+      h(doc, "h2", {}, STRINGS.title),
+    );
+    body.append(...contentFor(state));
+    root.replaceChildren(h(doc, "style", {}, PANEL_CSS), body);
+  }
+
+  function contentFor(state: PanelState): Node[] {
+    switch (state.kind) {
+      case "loading":
+        return [h(doc, "p", { "aria-busy": "true", class: "neto-muted" }, STRINGS.loading)];
+      case "unavailable":
+        return [h(doc, "p", { class: "neto-muted" }, STRINGS.unavailable)];
+      case "uncertain":
+        return [h(doc, "p", { class: "neto-muted" }, STRINGS.uncertain)];
+      case "history":
+        return historyContent(state);
+    }
+  }
+
+  function historyContent(state: Extract<PanelState, { kind: "history" }>): Node[] {
+    const { points } = state.history;
+    if (points.length === 0) {
+      return [
+        h(
+          doc,
+          "p",
+          {},
+          state.contributionEnabled ? STRINGS.empty : STRINGS.emptyContributionDisabled,
+        ),
+      ];
+    }
+    if (!points.some(isConfirmed)) {
+      return [
+        renderChart(doc, points, CHART_SIZE) ?? h(doc, "span"),
+        h(doc, "p", { class: "neto-muted" }, STRINGS.unconfirmedOnly),
+        legend(),
+      ];
+    }
+    const now = options.now();
+    const selected = range;
+    const visible =
+      selected === "all"
+        ? points
+        : points.filter((p) => p.lastSeenAt >= now - RANGE_DAYS[selected] * DAY_MS);
+    const stats = computeStats(points, range, now);
+    return [
+      rangeSelector(),
+      renderChart(doc, visible, CHART_SIZE) ?? h(doc, "span"),
+      statsList(stats),
+      supportLine(state.history),
+      stats.firstObservedAt === undefined
+        ? null
+        : h(
+            doc,
+            "p",
+            { class: "neto-muted" },
+            `${STRINGS.firstObserved}: `,
+            h(doc, "span", { "data-stat": "first" }, formatDate(stats.firstObservedAt)),
+          ),
+      legend(),
+    ].filter((node): node is HTMLElement => node !== null);
+  }
+
+  function rangeSelector(): HTMLElement {
+    const buttons = RANGES.map((value) => {
+      const button = h(
+        doc,
+        "button",
+        { type: "button", "data-range": value, "aria-pressed": String(value === range) },
+        STRINGS.ranges[value],
+      );
+      button.addEventListener("click", () => {
+        range = value;
+        if (current) show(current);
+      });
+      return button;
+    });
+    return h(doc, "div", { class: "neto-ranges", role: "group" }, ...buttons);
+  }
+
+  function statsList(stats: HistoryStats): HTMLElement {
+    const entries: Array<[string, string, string | undefined]> = [
+      ["current", STRINGS.current, stats.current && formatMoney(stats.current.price)],
+      ["min", STRINGS.min, stats.min && formatMoney(stats.min)],
+      ["max", STRINGS.max, stats.max && formatMoney(stats.max)],
+      ["usual", STRINGS.usual, stats.usual && formatMoney(stats.usual)],
+    ];
+    const items = entries
+      .filter(([, , value]) => value !== undefined)
+      .map(([name, label, value]) =>
+        h(
+          doc,
+          "div",
+          {},
+          h(doc, "dt", {}, label),
+          h(doc, "dd", { "data-stat": name }, value ?? ""),
+        ),
+      );
+    return h(doc, "dl", { class: "neto-stats" }, ...items);
+  }
+
+  /** Respaldo del precio más reciente confirmado (FR-012i). */
+  function supportLine(history: HistoryResponse): HTMLElement | null {
+    const latest = history.points
+      .filter(isConfirmed)
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)[0];
+    if (!latest) return null;
+    const text =
+      latest.support === "verified"
+        ? STRINGS.verified
+        : STRINGS.confirmedBy(latest.independentInstallations);
+    return h(doc, "p", { class: "neto-muted", "data-support": latest.support }, text);
+  }
+
+  function legend(): HTMLElement {
+    return h(
+      doc,
+      "div",
+      { class: "neto-legend" },
+      ...(["unconfirmed", "corroborated", "verified"] as const).map((s) =>
+        h(doc, "span", { class: s }, STRINGS.legend[s]),
+      ),
+    );
+  }
+
+  return { show };
+}

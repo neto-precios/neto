@@ -1,4 +1,4 @@
-import type { ProductRef } from "@neto/shared";
+import type { HistoryPoint, ProductRef, Support } from "@neto/shared";
 
 export const productIdOf = (p: Pick<ProductRef, "siteId" | "kind" | "mlId">): string =>
   `${p.siteId}:${p.kind}:${p.mlId}`;
@@ -51,4 +51,69 @@ export class D1Repository {
       .run();
     return id;
   }
+
+  /** Versión de la variante (clave de caché) o `null` si no existe. */
+  async variantVersion(variantId: string): Promise<number | null> {
+    const row = await this.db
+      .prepare("SELECT version FROM variants WHERE id = ?")
+      .bind(variantId)
+      .first<{ version: number }>();
+    return row?.version ?? null;
+  }
+
+  /** Lee lo que sirve `GET /v1/history`: solo la tabla derivada `price_points` y la variante. */
+  async readHistory(variantId: string): Promise<StoredHistory | null> {
+    const variant = await this.db
+      .prepare(
+        "SELECT version, last_corroborated_price_minor, last_corroborated_at FROM variants WHERE id = ?",
+      )
+      .bind(variantId)
+      .first<VariantRow>();
+    if (!variant) return null;
+    const { results } = await this.db
+      .prepare(
+        `SELECT day, price_minor, currency, support, independent_installations, first_seen_at, last_seen_at
+         FROM price_points WHERE variant_id = ? ORDER BY day, last_seen_at, price_minor`,
+      )
+      .bind(variantId)
+      .all<PricePointRow>();
+    return {
+      version: variant.version,
+      lastCorroboratedMinor: variant.last_corroborated_price_minor,
+      lastCorroboratedAt: variant.last_corroborated_at,
+      points: results.map(toHistoryPoint),
+    };
+  }
 }
+
+export interface StoredHistory {
+  version: number;
+  lastCorroboratedMinor: number | null;
+  lastCorroboratedAt: number | null;
+  points: HistoryPoint[];
+}
+
+interface VariantRow {
+  version: number;
+  last_corroborated_price_minor: number | null;
+  last_corroborated_at: number | null;
+}
+
+interface PricePointRow {
+  day: string;
+  price_minor: number;
+  currency: string;
+  support: Support;
+  independent_installations: number;
+  first_seen_at: number;
+  last_seen_at: number;
+}
+
+const toHistoryPoint = (row: PricePointRow): HistoryPoint => ({
+  day: row.day,
+  price: { minor: row.price_minor, currency: row.currency },
+  support: row.support,
+  independentInstallations: row.independent_installations,
+  firstSeenAt: row.first_seen_at,
+  lastSeenAt: row.last_seen_at,
+});
