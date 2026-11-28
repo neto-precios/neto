@@ -15,7 +15,7 @@ function build(outDir: string, apiOrigin: string): void {
 }
 
 export default function globalSetup(): void {
-  build(BUILD_ONLINE, "http://localhost:8787");
+  build(BUILD_ONLINE, `http://localhost:${process.env.E2E_API_PORT ?? "8787"}`);
   // Puerto sin servidor: simula el servicio caído (quickstart 4.11).
   build(BUILD_OFFLINE, "http://localhost:8799");
 }

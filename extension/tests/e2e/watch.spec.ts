@@ -27,7 +27,7 @@ function seedObservations(variantId: string, priceMinor: number, count: number):
 /** Ejecuta el recálculo como lo haría el cron de cada minuto. */
 async function runRecompute(): Promise<void> {
   const response = await fetch(
-    `http://127.0.0.1:8787/cdn-cgi/handler/scheduled?cron=${encodeURIComponent("* * * * *")}`,
+    `http://127.0.0.1:${process.env.E2E_API_PORT ?? "8787"}/cdn-cgi/handler/scheduled?cron=${encodeURIComponent("* * * * *")}`,
   );
   expect(response.ok).toBe(true);
 }
