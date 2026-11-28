@@ -29,5 +29,5 @@ export const PANEL_CSS = `
 .neto-legend .verified::before { color: #00a650; }
 .neto-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 .neto-actions button { font: inherit; border: 0; border-radius: 4px; padding: 4px 10px; background: #3483fa; color: #fff; cursor: pointer; }
-.neto-actions input[type="text"] { font: inherit; width: 90px; }
+.neto-actions input[type="text"] { font: inherit; flex: 1 1 14em; min-width: 12em; }
 `;

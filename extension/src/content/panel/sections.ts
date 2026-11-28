@@ -4,6 +4,7 @@ import {
   type HistoryStats,
   isConfirmed,
   isLowestIn90Days,
+  type Money,
   parsePriceText,
   type Watch,
 } from "@neto/shared";
@@ -44,9 +45,14 @@ export function noticeContent(
   ];
 }
 
-export function statsList(doc: Document, stats: HistoryStats): HTMLElement {
+/**
+ * «Actual» es el precio que la persona ve en la página: el último punto del historial puede ir con
+ * retraso (la observación de esta visita aún no está corroborada). Sin página, el último punto.
+ */
+export function statsList(doc: Document, stats: HistoryStats, pagePrice?: Money): HTMLElement {
+  const current = pagePrice ?? stats.current?.price;
   const entries: Array<[string, string, string | undefined]> = [
-    ["current", STRINGS.current, stats.current && formatMoney(stats.current.price)],
+    ["current", STRINGS.current, current && formatMoney(current)],
     ["min", STRINGS.min, stats.min && formatMoney(stats.min)],
     ["max", STRINGS.max, stats.max && formatMoney(stats.max)],
     ["usual", STRINGS.usual, stats.usual && formatMoney(stats.usual)],

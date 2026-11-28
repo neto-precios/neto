@@ -95,7 +95,7 @@ export function createPanelView(
     return [
       rangeSelector(),
       renderChart(doc, visible, CHART_SIZE),
-      statsList(doc, stats),
+      statsList(doc, stats, state.page?.price),
       ...discountContent(doc, state, now),
       supportLine(doc, state.history),
       firstObserved(doc, stats.firstObservedAt),

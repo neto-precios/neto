@@ -93,6 +93,18 @@ describe("panel", () => {
     expect(text()).toContain(STRINGS.verified);
   });
 
+  it("«Actual» es el precio de la página, no el último del historial (puede ir con retraso)", () => {
+    const { view, stat } = setup();
+    view.show({
+      kind: "history",
+      history: history([hp(20, 329900), hp(1, 329900, "corroborated", 4)]),
+      contributionEnabled: true,
+      page: { price: { minor: 275972, currency: "MXN" }, advertisedPrevious: null },
+    });
+    expect(stat("current")).toBe("$2,759.72");
+    expect(stat("max")).toBe("$3,299");
+  });
+
   it("formatea centavos cuando los hay", () => {
     const { view, stat } = setup();
     view.show({ kind: "history", history: history([hp(1, 275972)]), contributionEnabled: true });
