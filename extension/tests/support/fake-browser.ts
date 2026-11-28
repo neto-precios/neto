@@ -58,7 +58,15 @@ export class FakeAlarms {
   readonly created = new Map<string, { periodInMinutes?: number }>();
   private readonly listeners: Array<(alarm: { name: string }) => void> = [];
 
+  createCalls = 0;
+
+  async get(name: string): Promise<{ name: string; periodInMinutes?: number } | undefined> {
+    const info = this.created.get(name);
+    return info ? { name, ...info } : undefined;
+  }
+
   async create(name: string, info: { periodInMinutes?: number }): Promise<void> {
+    this.createCalls++;
     this.created.set(name, info);
   }
 

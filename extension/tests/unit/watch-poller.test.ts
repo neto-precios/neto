@@ -1,8 +1,15 @@
 import type { LatestResponse } from "@neto/shared";
 import { describe, expect, it, vi } from "vitest";
-import { onNotificationClicked, pollWatches } from "../../src/background/watch-poller.ts";
+import {
+  ensurePollAlarm,
+  onNotificationClicked,
+  POLL_ALARM,
+  POLL_PERIOD_MINUTES,
+  pollWatches,
+} from "../../src/background/watch-poller.ts";
 import { createWatchStore } from "../../src/background/watches.ts";
 import {
+  FakeAlarms,
   FakeClock,
   FakeNotifications,
   FakeStorage,
@@ -97,5 +104,23 @@ describe("sondeo de seguimientos", () => {
     expect(openTab).toHaveBeenCalledWith("https://www.mercadolibre.com.mx/x/p/MLM1");
     await onNotificationClicked("otra-extension", { watches, openTab });
     expect(openTab).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("alarma de sondeo", () => {
+  it("se crea si falta y no se recrea en arranques posteriores (no reinicia la cuenta)", async () => {
+    const alarms = new FakeAlarms();
+    await ensurePollAlarm(alarms);
+    await ensurePollAlarm(alarms);
+    await ensurePollAlarm(alarms);
+    expect(alarms.createCalls).toBe(1);
+    expect(alarms.created.get(POLL_ALARM)).toEqual({ periodInMinutes: POLL_PERIOD_MINUTES });
+  });
+
+  it("se recrea si existe con otro periodo", async () => {
+    const alarms = new FakeAlarms();
+    await alarms.create(POLL_ALARM, { periodInMinutes: 5 });
+    await ensurePollAlarm(alarms);
+    expect(alarms.created.get(POLL_ALARM)).toEqual({ periodInMinutes: POLL_PERIOD_MINUTES });
   });
 });

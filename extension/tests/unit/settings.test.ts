@@ -78,4 +78,26 @@ describe("settings", () => {
     const entry = logger.entries.find((e) => e.event === "settings_invalid");
     expect(entry?.level).toBe("warn");
   });
+
+  it("lecturas simultáneas en el primer arranque generan un solo ID de instalación", async () => {
+    const { storage, logger } = setup();
+    let calls = 0;
+    const store = createSettingsStore({
+      storage,
+      logger,
+      newInstallationId: () => `${UUID.slice(0, -1)}${++calls}`,
+    });
+    const results = await Promise.all([
+      store.get(),
+      store.get(),
+      store.update({ noticeShownAt: 5 }),
+    ]);
+    expect(calls).toBe(1);
+    const ids = new Set(results.map((s) => s.installationId));
+    expect(ids.size).toBe(1);
+    expect(storage.data.get(SETTINGS_KEY)).toMatchObject({
+      installationId: results[0]?.installationId,
+      noticeShownAt: 5,
+    });
+  });
 });

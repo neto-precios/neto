@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { Logger } from "../log.ts";
+import { createSerialQueue } from "./serial.ts";
 import type { KeyValueStorage } from "./storage.ts";
 
 export const SETTINGS_KEY = "settings";
@@ -57,7 +58,11 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     };
   }
 
-  async function get(): Promise<Settings> {
+  // `get` y `update` pasan por la cola: en el primer arranque, lecturas simultáneas no pueden
+  // generar y guardar cada una un ID de instalación distinto.
+  const serial = createSerialQueue();
+
+  async function load(): Promise<Settings> {
     const stored = (await deps.storage.get(SETTINGS_KEY))[SETTINGS_KEY];
     if (v.is(SettingsSchema, stored)) return stored;
     let settings = migrate(stored);
@@ -69,11 +74,14 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     return settings;
   }
 
-  async function update(changes: Partial<Pick<Settings, "contributionEnabled" | "noticeShownAt">>) {
-    const next = { ...(await get()), ...changes };
-    await deps.storage.set({ [SETTINGS_KEY]: next });
-    return next;
-  }
+  const get = (): Promise<Settings> => serial(load);
+
+  const update = (changes: Partial<Pick<Settings, "contributionEnabled" | "noticeShownAt">>) =>
+    serial(async () => {
+      const next = { ...(await load()), ...changes };
+      await deps.storage.set({ [SETTINGS_KEY]: next });
+      return next;
+    });
 
   return { get, update };
 }

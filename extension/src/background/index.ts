@@ -6,12 +6,7 @@ import { createMessageRouter, type MessageHandlers } from "./message-router.ts";
 import { createObservationHandlers } from "./observations.ts";
 import { browserNotifications } from "./notifications.ts";
 import { createSettingsStore } from "./settings.ts";
-import {
-  onNotificationClicked,
-  POLL_ALARM,
-  POLL_PERIOD_MINUTES,
-  pollWatches,
-} from "./watch-poller.ts";
+import { ensurePollAlarm, onNotificationClicked, POLL_ALARM, pollWatches } from "./watch-poller.ts";
 import { createWatchStore } from "./watches.ts";
 
 // Punto de entrada del background: solo conecta las APIs del navegador con los módulos.
@@ -82,7 +77,9 @@ const poll = () =>
     logger,
   });
 
-void chrome.alarms.create(POLL_ALARM, { periodInMinutes: POLL_PERIOD_MINUTES });
+void ensurePollAlarm(chrome.alarms).catch((error: unknown) =>
+  logger.error("poll_alarm_failed", { message: String(error) }),
+);
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === POLL_ALARM) void poll();
 });

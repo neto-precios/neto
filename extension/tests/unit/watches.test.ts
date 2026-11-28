@@ -76,4 +76,44 @@ describe("seguimientos", () => {
     expect((await store.list()).map((w) => w.variantId)).toEqual(["MLM:catalog:MLM1:default"]);
     expect(logger.events()).toContain("watch_invalid");
   });
+
+  it("las operaciones simultáneas no pierden seguimientos nuevos ni resucitan borrados", async () => {
+    const { store } = setup();
+    await store.add(add(1));
+    await store.add(add(2));
+    // Sondeo (update) intercalado con acciones del panel (add/remove).
+    await Promise.all([
+      store.update("MLM:catalog:MLM1:default", { lastKnownPriceMinor: 100, lastKnownAt: NOW }),
+      store.remove("MLM:catalog:MLM1:default"),
+      store.update("MLM:catalog:MLM2:default", { lastKnownPriceMinor: 200, lastKnownAt: NOW }),
+      store.add(add(3)),
+    ]);
+    const list = await store.list();
+    expect(list.map((w) => w.variantId)).toEqual([
+      "MLM:catalog:MLM2:default",
+      "MLM:catalog:MLM3:default",
+    ]);
+    expect(list[0]?.lastKnownPriceMinor).toBe(200);
+  });
+
+  it("update no vuelve a crear un seguimiento borrado antes", async () => {
+    const { store } = setup();
+    await store.add(add(1));
+    const removed = store.remove("MLM:catalog:MLM1:default");
+    const updated = store.update("MLM:catalog:MLM1:default", { lastKnownPriceMinor: 100 });
+    await Promise.all([removed, updated]);
+    expect(await store.get("MLM:catalog:MLM1:default")).toBeNull();
+  });
+
+  it("un fallo de almacenamiento no bloquea las operaciones siguientes", async () => {
+    const { storage, store } = setup();
+    const originalSet = storage.set.bind(storage);
+    storage.set = async () => {
+      throw new Error("quota");
+    };
+    await expect(store.add(add(1))).rejects.toThrow("quota");
+    storage.set = originalSet;
+    expect(await store.add(add(2))).toEqual({ ok: true });
+    expect((await store.list()).map((w) => w.variantId)).toEqual(["MLM:catalog:MLM2:default"]);
+  });
 });

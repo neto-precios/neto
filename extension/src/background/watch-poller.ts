@@ -18,6 +18,22 @@ export interface PollDeps {
   logger: Logger;
 }
 
+export interface AlarmsApi {
+  get(name: string): Promise<{ periodInMinutes?: number } | undefined | null>;
+  create(name: string, info: { periodInMinutes: number }): Promise<void> | void;
+}
+
+/**
+ * Crea la alarma de sondeo solo si falta (o cambió su periodo). Se llama en cada arranque del
+ * service worker; recrearla siempre reiniciaría la cuenta atrás y, con despertares frecuentes,
+ * el sondeo no llegaría a ejecutarse nunca.
+ */
+export async function ensurePollAlarm(alarms: AlarmsApi): Promise<void> {
+  const existing = await alarms.get(POLL_ALARM);
+  if (existing?.periodInMinutes === POLL_PERIOD_MINUTES) return;
+  await alarms.create(POLL_ALARM, { periodInMinutes: POLL_PERIOD_MINUTES });
+}
+
 /** Sondeo horario: actualiza los últimos precios conocidos y avisa una vez por bajada (FR-017). */
 export async function pollWatches(deps: PollDeps): Promise<void> {
   const watches = await deps.watches.list();

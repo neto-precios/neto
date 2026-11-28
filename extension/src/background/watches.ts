@@ -1,6 +1,7 @@
 import { type Watch, type WatchAddPayload, WatchSchema } from "@neto/shared";
 import * as v from "valibot";
 import type { Logger } from "../log.ts";
+import { createSerialQueue } from "./serial.ts";
 import type { KeyValueStorage } from "./storage.ts";
 
 // Seguimientos en `storage.local` (R17: viven en el dispositivo, no en el servicio).
@@ -18,6 +19,10 @@ export type WatchUpdate = Partial<
 >;
 
 export function createWatchStore(deps: WatchStoreDeps) {
+  // Todas las operaciones pasan por la cola: el sondeo horario (`update`) no puede intercalarse
+  // con `add`/`remove` del panel y resucitar un seguimiento borrado o perder uno nuevo.
+  const serial = createSerialQueue();
+
   /** Lee y valida; las entradas inválidas (p. ej. de otra versión) se descartan y se registran. */
   async function readAll(): Promise<Record<string, Watch>> {
     const stored = (await deps.storage.get(WATCHES_KEY))[WATCHES_KEY];
@@ -33,43 +38,48 @@ export function createWatchStore(deps: WatchStoreDeps) {
 
   const writeAll = (watches: Record<string, Watch>) => deps.storage.set({ [WATCHES_KEY]: watches });
 
-  async function add(
+  const add = (
     payload: WatchAddPayload,
-  ): Promise<{ ok: true } | { ok: false; error: "limit_reached" }> {
-    const all = await readAll();
-    const existing = all[payload.variantId];
-    if (!existing && Object.keys(all).length >= MAX_WATCHES)
-      return { ok: false, error: "limit_reached" };
-    all[payload.variantId] = {
-      lastKnownPriceMinor: null,
-      lastKnownAt: null,
-      lastNotifiedPriceMinor: null,
-      createdAt: deps.clock.now(),
-      ...existing,
-      ...payload,
-    };
-    await writeAll(all);
-    return { ok: true };
-  }
+  ): Promise<{ ok: true } | { ok: false; error: "limit_reached" }> =>
+    serial(async () => {
+      const all = await readAll();
+      const existing = all[payload.variantId];
+      if (!existing && Object.keys(all).length >= MAX_WATCHES)
+        return { ok: false, error: "limit_reached" };
+      all[payload.variantId] = {
+        lastKnownPriceMinor: null,
+        lastKnownAt: null,
+        lastNotifiedPriceMinor: null,
+        createdAt: deps.clock.now(),
+        ...existing,
+        ...payload,
+      };
+      await writeAll(all);
+      return { ok: true } as const;
+    });
 
-  async function remove(variantId: string): Promise<void> {
-    const all = await readAll();
-    delete all[variantId];
-    await writeAll(all);
-  }
+  const remove = (variantId: string): Promise<void> =>
+    serial(async () => {
+      const all = await readAll();
+      if (!(variantId in all)) return;
+      delete all[variantId];
+      await writeAll(all);
+    });
 
-  async function update(variantId: string, changes: WatchUpdate): Promise<void> {
-    const all = await readAll();
-    const current = all[variantId];
-    if (!current) return;
-    all[variantId] = { ...current, ...changes };
-    await writeAll(all);
-  }
+  /** Solo modifica seguimientos que siguen existiendo: nunca vuelve a crear uno borrado. */
+  const update = (variantId: string, changes: WatchUpdate): Promise<void> =>
+    serial(async () => {
+      const all = await readAll();
+      const current = all[variantId];
+      if (!current) return;
+      all[variantId] = { ...current, ...changes };
+      await writeAll(all);
+    });
 
-  const get = async (variantId: string): Promise<Watch | null> =>
-    (await readAll())[variantId] ?? null;
-  const list = async (): Promise<Watch[]> =>
-    Object.values(await readAll()).sort((a, b) => a.createdAt - b.createdAt);
+  const get = (variantId: string): Promise<Watch | null> =>
+    serial(async () => (await readAll())[variantId] ?? null);
+  const list = (): Promise<Watch[]> =>
+    serial(async () => Object.values(await readAll()).sort((a, b) => a.createdAt - b.createdAt));
 
   return { add, remove, update, get, list };
 }
