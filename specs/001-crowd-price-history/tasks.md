@@ -236,21 +236,21 @@ habilitadas por debajo, recalcular y forzar la alarma → 1 notificación; repet
 
 ### Tests (escribir primero, deben fallar)
 
-- [ ] T108 [P] [US4] Pruebas de `decideAlert` en `packages/shared/tests/domain/alerts.test.ts` (R17): con objetivo, último ≤ objetivo y ≠ último avisado → `notify`; sin objetivo, último < anterior y ≠ último avisado; `unconfirmed` nunca avisa; mismo precio ya avisado → no (`data-model.md` › `Watch.targetPriceMinor`, `Watch.lastNotifiedPriceMinor`, Objetos de dominio `AlertDecision`)
-- [ ] T109 [P] [US4] Pruebas de integración de `POST /v1/variants/latest` en `worker/tests/integration/latest.test.ts`: solo precios `corroborated`/`verified`; variante desconocida → `latest: null`; `previous`; 0 o 51 IDs → `400`
-- [ ] T110 [P] [US4] Pruebas de seguimientos en `extension/tests/unit/watches.test.ts`: `watch.add`/`remove`/`get` validados; límite de 200 → `limit_reached` (`data-model.md` › `Watch`, límite de 200)
-- [ ] T111 [P] [US4] Pruebas del sondeo en `extension/tests/unit/watch-poller.test.ts` con `fetch`, reloj y `notifications` falsos: lotes de 50; la petición no contiene `installationId`; actualiza `Watch.lastKnownPriceMinor` y `Watch.lastKnownAt`; notifica una sola vez y guarda `Watch.lastNotifiedPriceMinor`; clic en la notificación abre `Watch.productUrl`
+- [X] T108 [P] [US4] Pruebas de `decideAlert` en `packages/shared/tests/domain/alerts.test.ts` (R17): con objetivo, último ≤ objetivo y ≠ último avisado → `notify`; sin objetivo, último < anterior y ≠ último avisado; `unconfirmed` nunca avisa; mismo precio ya avisado → no (`data-model.md` › `Watch.targetPriceMinor`, `Watch.lastNotifiedPriceMinor`, Objetos de dominio `AlertDecision`)
+- [X] T109 [P] [US4] Pruebas de integración de `POST /v1/variants/latest` en `worker/tests/integration/latest.test.ts`: solo precios `corroborated`/`verified`; variante desconocida → `latest: null`; `previous`; 0 o 51 IDs → `400`
+- [X] T110 [P] [US4] Pruebas de seguimientos en `extension/tests/unit/watches.test.ts`: `watch.add`/`remove`/`get` validados; límite de 200 → `limit_reached` (`data-model.md` › `Watch`, límite de 200)
+- [X] T111 [P] [US4] Pruebas del sondeo en `extension/tests/unit/watch-poller.test.ts` con `fetch`, reloj y `notifications` falsos: lotes de 50; la petición no contiene `installationId`; actualiza `Watch.lastKnownPriceMinor` y `Watch.lastKnownAt`; notifica una sola vez y guarda `Watch.lastNotifiedPriceMinor`; clic en la notificación abre `Watch.productUrl`
 
 ### Implementación
 
-- [ ] T112 [P] [US4] Implementar `packages/shared/src/domain/alerts.ts`; pasar T108
-- [ ] T113 [US4] Añadir `readLatest(variantIds)` a `worker/src/adapters/d1-repository.ts` e implementar `worker/src/routes/latest.ts`; montarla; pasar T109
-- [ ] T114 [US4] Implementar `extension/src/background/watches.ts` (almacenamiento validado y manejadores `watch.add`/`watch.remove`/`watch.get` registrados en `index.ts`); pasar T110
-- [ ] T115 [US4] Añadir `getLatest` a `extension/src/background/api-client.ts` e implementar `extension/src/background/watch-poller.ts` y `extension/src/background/notifications.ts`; registrar `alarms.create` cada 60 min y los manejadores de alarma y de clic en `extension/src/background/index.ts`; pasar T111
-- [ ] T116 [US4] Añadir al panel (`render.ts`, `strings.ts`) el botón «Seguir»/«Dejar de seguir» con precio objetivo opcional (`watch.get`/`watch.add`/`watch.remove`)
-- [ ] T117 [US4] Añadir a `extension/src/ui/options.ts` y `options.html` la lista de seguimientos con último precio conocido y acción de dejar de seguir (FR-018)
-- [ ] T118 [P] [US4] Crear `worker/scripts/seed-observations.ts` (inserta N observaciones de instalaciones habilitadas a un precio dado para una variante) y el script `dev:fire-alarm` en `extension/package.json` que dispara la alarma de sondeo en la extensión cargada
-- [ ] T119 [US4] E2E en `extension/tests/e2e/watch.spec.ts`: escenario 4.10 (1 notificación; repetir sin cambio → 0)
+- [X] T112 [P] [US4] Implementar `packages/shared/src/domain/alerts.ts`; pasar T108
+- [X] T113 [US4] Añadir `readLatest(variantIds)` a `worker/src/adapters/d1-repository.ts` e implementar `worker/src/routes/latest.ts`; montarla; pasar T109
+- [X] T114 [US4] Implementar `extension/src/background/watches.ts` (almacenamiento validado y manejadores `watch.add`/`watch.remove`/`watch.get` registrados en `index.ts`); pasar T110
+- [X] T115 [US4] Añadir `getLatest` a `extension/src/background/api-client.ts` e implementar `extension/src/background/watch-poller.ts` y `extension/src/background/notifications.ts`; registrar `alarms.create` cada 60 min y los manejadores de alarma y de clic en `extension/src/background/index.ts`; pasar T111
+- [X] T116 [US4] Añadir al panel (`render.ts`, `strings.ts`) el botón «Seguir»/«Dejar de seguir» con precio objetivo opcional (`watch.get`/`watch.add`/`watch.remove`)
+- [X] T117 [US4] Añadir a `extension/src/ui/options.ts` y `options.html` la lista de seguimientos con último precio conocido y acción de dejar de seguir (FR-018)
+- [X] T118 [P] [US4] Crear `worker/scripts/seed-observations.ts` (inserta N observaciones de instalaciones habilitadas a un precio dado para una variante) y el script `dev:fire-alarm` en `extension/package.json` que dispara la alarma de sondeo en la extensión cargada
+- [X] T119 [US4] E2E en `extension/tests/e2e/watch.spec.ts`: escenario 4.10 (1 notificación; repetir sin cambio → 0)
 
 **Checkpoint**: las cuatro historias funcionan de forma independiente.
 

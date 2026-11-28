@@ -110,4 +110,80 @@ describe("panel", () => {
     root.querySelector<HTMLButtonElement>("button[data-action='notice.accept']")?.click();
     expect(onAction).toHaveBeenCalledWith({ type: "notice.accept" });
   });
+
+  describe("seguir", () => {
+    const follow = {
+      watching: null,
+      payload: {
+        variantId: "MLM:catalog:MLM47104346:MLM51032045",
+        productUrl: "https://www.mercadolibre.com.mx/x/p/MLM51032045",
+        title: "Samsung",
+        attributesLabel: "Graphite",
+        currency: "MXN",
+      },
+    };
+
+    it("permite seguir con un precio objetivo opcional", () => {
+      const { view, root, onAction } = setup();
+      view.show({
+        kind: "history",
+        history: history([hp(1, 1000)]),
+        contributionEnabled: true,
+        follow,
+      });
+      const input = root.querySelector<HTMLInputElement>("input[name='target']");
+      if (input) input.value = "4,500";
+      root.querySelector<HTMLButtonElement>("button[data-action='watch.add']")?.click();
+      expect(onAction).toHaveBeenCalledWith({ type: "watch.add", targetPriceMinor: 450000 });
+    });
+
+    it("sin objetivo envía null y con un texto inválido avisa sin enviar", () => {
+      const { view, root, onAction, text } = setup();
+      view.show({
+        kind: "history",
+        history: history([hp(1, 1000)]),
+        contributionEnabled: true,
+        follow,
+      });
+      root.querySelector<HTMLButtonElement>("button[data-action='watch.add']")?.click();
+      expect(onAction).toHaveBeenLastCalledWith({ type: "watch.add", targetPriceMinor: null });
+      const input = root.querySelector<HTMLInputElement>("input[name='target']");
+      if (input) input.value = "barato";
+      root.querySelector<HTMLButtonElement>("button[data-action='watch.add']")?.click();
+      expect(onAction).toHaveBeenCalledTimes(1);
+      expect(text()).toContain(STRINGS.invalidTarget);
+    });
+
+    it("si ya se sigue, muestra el objetivo y permite dejar de seguir", () => {
+      const { view, root, onAction, text } = setup();
+      const watching = {
+        ...follow.payload,
+        targetPriceMinor: 450000,
+        lastKnownPriceMinor: null,
+        lastKnownAt: null,
+        lastNotifiedPriceMinor: null,
+        createdAt: 1,
+      };
+      view.show({
+        kind: "history",
+        history: history([hp(1, 1000)]),
+        contributionEnabled: true,
+        follow: { ...follow, watching },
+      });
+      expect(text()).toContain("Siguiendo · objetivo $4,500");
+      root.querySelector<HTMLButtonElement>("button[data-action='watch.remove']")?.click();
+      expect(onAction).toHaveBeenCalledWith({ type: "watch.remove" });
+    });
+
+    it("avisa cuando se alcanzó el límite de seguimientos", () => {
+      const { view, text } = setup();
+      view.show({
+        kind: "history",
+        history: history([]),
+        contributionEnabled: true,
+        follow: { ...follow, limitReached: true },
+      });
+      expect(text()).toContain(STRINGS.watchLimitReached);
+    });
+  });
 });

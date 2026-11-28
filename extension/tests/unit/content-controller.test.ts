@@ -28,11 +28,14 @@ function setup(
   extraction: PageExtraction,
   historyResponse: unknown = { ok: true, history: history([hp(1, 1000)]) },
   settings: unknown = { contributionEnabled: true, noticeShownAt: 1 },
+  watchAddResponse: unknown = { ok: true },
 ) {
   const shown: Array<{ kind: string }> = [];
   const send = vi.fn(async (message: { type: string }) => {
     if (message.type === "history.get") return historyResponse;
     if (message.type === "settings.get") return settings;
+    if (message.type === "watch.get") return null;
+    if (message.type === "watch.add") return watchAddResponse;
     return undefined;
   });
   const controller = createContentController({
@@ -40,6 +43,7 @@ function setup(
     send: send as never,
     view: { show: (state) => shown.push(state) },
     mount: () => undefined,
+    pageUrl: () => "https://www.mercadolibre.com.mx/x/p/MLM51032045",
   });
   return { controller, shown, send };
 }
@@ -109,6 +113,7 @@ describe("content controller", () => {
       }) as never,
       view: { show: (state) => shown.push(state as never) },
       mount: () => undefined,
+      pageUrl: () => "https://www.mercadolibre.com.mx/x",
     });
     const first = controller.refresh();
     await controller.refresh();
@@ -158,5 +163,52 @@ describe("content controller", () => {
       type: "settings.setContribution",
       payload: { enabled: false },
     });
+  });
+
+  it("el estado de historial incluye lo necesario para seguir la variante", async () => {
+    const { controller, shown } = setup(okExtraction);
+    await controller.refresh();
+    expect(shown.at(-1)).toMatchObject({
+      kind: "history",
+      follow: {
+        watching: null,
+        payload: {
+          variantId: "MLM:catalog:MLM47104346:MLM51032045",
+          productUrl: "https://www.mercadolibre.com.mx/x/p/MLM51032045",
+          title: "X",
+          attributesLabel: null,
+          currency: "MXN",
+        },
+      },
+    });
+  });
+
+  it("seguir y dejar de seguir se envían al background y vuelven a pintar el panel", async () => {
+    const { controller, send, shown } = setup(okExtraction);
+    await controller.refresh();
+    await controller.handleAction({ type: "watch.add", targetPriceMinor: 650000 });
+    expect(send).toHaveBeenCalledWith({
+      type: "watch.add",
+      payload: expect.objectContaining({
+        variantId: "MLM:catalog:MLM47104346:MLM51032045",
+        targetPriceMinor: 650000,
+      }),
+    });
+    await controller.handleAction({ type: "watch.remove" });
+    expect(send).toHaveBeenCalledWith({
+      type: "watch.remove",
+      payload: { variantId: "MLM:catalog:MLM47104346:MLM51032045" },
+    });
+    expect(shown.filter((s) => s.kind === "history").length).toBe(3);
+  });
+
+  it("el límite de seguimientos se muestra en el panel", async () => {
+    const { controller, shown } = setup(okExtraction, undefined, undefined, {
+      ok: false,
+      error: "limit_reached",
+    });
+    await controller.refresh();
+    await controller.handleAction({ type: "watch.add", targetPriceMinor: null });
+    expect(shown.at(-1)).toMatchObject({ follow: { limitReached: true } });
   });
 });

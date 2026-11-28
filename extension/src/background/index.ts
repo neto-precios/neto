@@ -4,7 +4,15 @@ import { createHistoryHandler } from "./history.ts";
 import { generateInstallationId } from "./installation.ts";
 import { createMessageRouter, type MessageHandlers } from "./message-router.ts";
 import { createObservationHandlers } from "./observations.ts";
+import { browserNotifications } from "./notifications.ts";
 import { createSettingsStore } from "./settings.ts";
+import {
+  onNotificationClicked,
+  POLL_ALARM,
+  POLL_PERIOD_MINUTES,
+  pollWatches,
+} from "./watch-poller.ts";
+import { createWatchStore } from "./watches.ts";
 
 // Punto de entrada del background: solo conecta las APIs del navegador con los módulos.
 const logger = consoleLogger;
@@ -16,6 +24,7 @@ const settings = createSettingsStore({
 });
 const api = createApiClient({ fetch: (...args) => fetch(...args), apiOrigin: __API_ORIGIN__ });
 const clock = { now: () => Date.now() };
+const watches = createWatchStore({ storage, logger, clock });
 
 const publicSettings = async () => {
   const { contributionEnabled, noticeShownAt } = await settings.get();
@@ -37,6 +46,13 @@ const handlers: MessageHandlers = {
     await settings.update({ contributionEnabled: payload.enabled });
     return { ok: true };
   },
+  "watch.add": async ({ payload }) => watches.add(payload),
+  "watch.remove": async ({ payload }) => {
+    await watches.remove(payload.variantId);
+    return { ok: true };
+  },
+  "watch.get": async ({ payload }) => watches.get(payload.variantId),
+  "watch.list": async () => watches.list(),
   "notice.markShown": async () => {
     await settings.update({ noticeShownAt: clock.now() });
     return { ok: true };
@@ -55,3 +71,24 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === "install")
     void chrome.tabs.create({ url: chrome.runtime.getURL("onboarding.html") });
 });
+
+// Seguimientos (R17): sondeo horario con alarmas, que sobreviven a la suspensión del service worker.
+const poll = () =>
+  pollWatches({
+    watches,
+    getLatest: (ids) => api.getLatest(ids),
+    notifications: browserNotifications,
+    clock,
+    logger,
+  });
+
+void chrome.alarms.create(POLL_ALARM, { periodInMinutes: POLL_PERIOD_MINUTES });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === POLL_ALARM) void poll();
+});
+chrome.notifications.onClicked.addListener((id) => {
+  void onNotificationClicked(id, { watches, openTab: (url) => chrome.tabs.create({ url }) });
+});
+
+// Solo para desarrollo y e2e (`npm run dev:fire-alarm`): dispara el sondeo sin esperar a la alarma.
+(globalThis as { __netoPollWatches?: () => Promise<void> }).__netoPollWatches = poll;

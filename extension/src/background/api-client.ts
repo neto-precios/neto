@@ -2,6 +2,8 @@ import {
   type ExtractionFailureRequest,
   type HistoryResponse,
   HistoryResponseSchema,
+  type LatestResponse,
+  LatestResponseSchema,
   type ObservationRequest,
   ObservationResponseSchema,
   type ProductRef,
@@ -113,7 +115,14 @@ export function createApiClient(deps: ApiClientDeps) {
     expectStatus("postExtractionFailure", raw, [204]);
   }
 
-  return { getHistory, postObservation, postExtractionFailure };
+  /** Últimos precios de seguimientos: solo IDs de variante, sin ID de instalación (R17). */
+  async function getLatest(variantIds: string[]): Promise<LatestResponse> {
+    const raw = await postJson("getLatest", "/v1/variants/latest", { variantIds });
+    expectStatus("getLatest", raw, [200]);
+    return validate("getLatest", LatestResponseSchema, raw);
+  }
+
+  return { getHistory, postObservation, postExtractionFailure, getLatest };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

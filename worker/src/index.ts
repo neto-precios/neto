@@ -5,6 +5,7 @@ import type { Env } from "./env.ts";
 import { errorResponse } from "./http.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { historyRoutes } from "./routes/history.ts";
+import { latestRoutes } from "./routes/latest.ts";
 import { observationRoutes } from "./routes/observations.ts";
 import { telemetryRoutes } from "./routes/telemetry.ts";
 import { runScheduled } from "./scheduled.ts";
@@ -36,6 +37,7 @@ export function createApp(makeDeps: DepsFactory = defaultDeps) {
 
   app.route("/v1/history", historyRoutes);
   app.route("/v1/observations", observationRoutes);
+  app.route("/v1/variants/latest", latestRoutes);
   app.route("/v1/extraction-failures", telemetryRoutes);
   app.route("/admin", adminRoutes);
 

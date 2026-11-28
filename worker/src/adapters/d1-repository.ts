@@ -1,4 +1,11 @@
-import type { HistoryPoint, ObservationRequest, ProductRef, Support } from "@neto/shared";
+import {
+  type HistoryPoint,
+  type LatestVariant,
+  type ObservationRequest,
+  type ProductRef,
+  type Support,
+  withinTolerance,
+} from "@neto/shared";
 
 export const productIdOf = (p: Pick<ProductRef, "siteId" | "kind" | "mlId">): string =>
   `${p.siteId}:${p.kind}:${p.mlId}`;
@@ -126,6 +133,47 @@ export class D1Repository {
       )
       .bind(installationId)
       .run();
+  }
+
+  /**
+   * Último precio confirmado de cada variante y el anterior distinto (fuera de ±1 %), desde
+   * `price_points`. Solo corroborados o verificados (FR-017).
+   */
+  async readLatest(variantIds: readonly string[], since: string): Promise<LatestVariant[]> {
+    const placeholders = variantIds.map(() => "?").join(", ");
+    const { results } = await this.db
+      .prepare(
+        `SELECT variant_id, price_minor, currency, support, last_seen_at FROM price_points
+         WHERE variant_id IN (${placeholders}) AND support IN ('corroborated', 'verified') AND day >= ?
+         ORDER BY last_seen_at DESC`,
+      )
+      .bind(...variantIds, since)
+      .all<{
+        variant_id: string;
+        price_minor: number;
+        currency: string;
+        support: "corroborated" | "verified";
+        last_seen_at: number;
+      }>();
+    return variantIds.map((variantId) => {
+      const own = results.filter((r) => r.variant_id === variantId);
+      const [last] = own;
+      if (!last) return { variantId, latest: null, previous: null };
+      const price = { minor: last.price_minor, currency: last.currency };
+      const before = own.find(
+        (r) => !withinTolerance({ minor: r.price_minor, currency: r.currency }, price),
+      );
+      return {
+        variantId,
+        latest: { price, at: last.last_seen_at, support: last.support },
+        previous: before
+          ? {
+              price: { minor: before.price_minor, currency: before.currency },
+              at: before.last_seen_at,
+            }
+          : null,
+      };
+    });
   }
 
   /** Versión de la variante (clave de caché) o `null` si no existe. */

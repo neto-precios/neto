@@ -43,6 +43,7 @@ const controller = createContentController({
   send: sendToBackground,
   view: { show },
   mount,
+  pageUrl: () => location.href,
 });
 
 function refresh(): void {

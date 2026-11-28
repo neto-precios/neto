@@ -3,6 +3,9 @@ import {
   computeVerdict,
   isLowestIn90Days,
   type Money,
+  parsePriceText,
+  type Watch,
+  type WatchAddPayload,
   type HistoryRange,
   type HistoryResponse,
   type HistoryStats,
@@ -25,7 +28,15 @@ export type PanelState =
       contributionEnabled: boolean;
       /** Precio y precio anterior que muestra la página, para el veredicto (FR-013, FR-014). */
       page?: { price: Money; advertisedPrevious: Money | null };
+      /** Seguir esta variante (US4). */
+      follow?: FollowState;
     };
+
+export interface FollowState {
+  watching: Watch | null;
+  payload: Omit<WatchAddPayload, "targetPriceMinor">;
+  limitReached?: boolean;
+}
 
 export type PanelAction = { type: string; [key: string]: unknown };
 
@@ -79,6 +90,10 @@ export function createPanelView(
   }
 
   function historyContent(state: Extract<PanelState, { kind: "history" }>): Node[] {
+    return [...historyBody(state), ...followSection(state.follow)];
+  }
+
+  function historyBody(state: Extract<PanelState, { kind: "history" }>): Node[] {
     const { points } = state.history;
     if (points.length === 0) {
       return [
@@ -186,6 +201,50 @@ export function createPanelView(
         ),
       );
     return h(doc, "dl", { class: "neto-stats" }, ...items);
+  }
+
+  /** Botón Seguir / Dejar de seguir con precio objetivo opcional (FR-016). */
+  function followSection(follow: FollowState | undefined): HTMLElement[] {
+    if (!follow) return [];
+    const nodes: HTMLElement[] = [];
+    if (follow.limitReached)
+      nodes.push(h(doc, "p", { class: "neto-muted", role: "alert" }, STRINGS.watchLimitReached));
+    if (follow.watching) {
+      const target = follow.watching.targetPriceMinor;
+      const label =
+        target === null
+          ? STRINGS.watching
+          : `${STRINGS.watching} · objetivo ${formatMoney({ minor: target, currency: follow.watching.currency })}`;
+      const remove = h(
+        doc,
+        "button",
+        { type: "button", "data-action": "watch.remove" },
+        STRINGS.unfollow,
+      );
+      remove.addEventListener("click", () => options.onAction({ type: "watch.remove" }));
+      nodes.push(h(doc, "div", { class: "neto-actions" }, h(doc, "span", {}, label), remove));
+      return nodes;
+    }
+    const input = h(doc, "input", {
+      type: "text",
+      name: "target",
+      inputmode: "decimal",
+      placeholder: STRINGS.targetPlaceholder,
+      "aria-label": STRINGS.targetLabel,
+    }) as HTMLInputElement;
+    const error = h(doc, "span", { class: "neto-muted", role: "alert" });
+    const add = h(doc, "button", { type: "button", "data-action": "watch.add" }, STRINGS.follow);
+    add.addEventListener("click", () => {
+      const text = input.value.trim();
+      const target = text ? parsePriceText(text, follow.payload.currency) : null;
+      if (text && !target) {
+        error.textContent = STRINGS.invalidTarget;
+        return;
+      }
+      options.onAction({ type: "watch.add", targetPriceMinor: target?.minor ?? null });
+    });
+    nodes.push(h(doc, "div", { class: "neto-actions" }, input, add, error));
+    return nodes;
   }
 
   /** Veredicto del descuento anunciado e indicador de mínimo de 90 días (US3). */

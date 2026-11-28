@@ -14,6 +14,7 @@ const ENTRIES = {
   options: "src/ui/options.ts",
 };
 const PAGES = ["src/ui/onboarding.html", "src/ui/options.html"];
+const ICONS = ["icons/icon-16.png", "icons/icon-48.png", "icons/icon-128.png"];
 
 function readApiOrigin(): string {
   const value = process.env.API_ORIGIN;
@@ -72,6 +73,8 @@ async function buildBrowser(
   });
   for (const page of PAGES)
     await copyFile(path.join(ROOT, page), path.join(outDir, path.basename(page)));
+  await mkdir(path.join(outDir, "icons"), { recursive: true });
+  for (const icon of ICONS) await copyFile(path.join(ROOT, icon), path.join(outDir, icon));
   await writeManifest(browser, apiOrigin, outDir);
 }
 
