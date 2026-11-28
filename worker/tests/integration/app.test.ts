@@ -31,6 +31,25 @@ describe("app", () => {
     expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
+  it("acepta comodines por esquema: Firefox da un moz-extension://<uuid> distinto por instalación", async () => {
+    const wildcardEnv = { ...env, ALLOWED_ORIGINS: `${ORIGIN}, moz-extension://*` };
+    const preflight = (origin: string) =>
+      createApp().request(
+        "/v1/history",
+        { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "GET" } },
+        wildcardEnv,
+      );
+    const firefox = "moz-extension://0b6f6c1e-2d4a-4a8e-9f00-123456789abc";
+    expect((await preflight(firefox)).headers.get("Access-Control-Allow-Origin")).toBe(firefox);
+    expect((await preflight(ORIGIN)).headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+    for (const denied of [
+      "chrome-extension://otra",
+      "https://moz-extension.evil",
+      "moz-extension:",
+    ])
+      expect((await preflight(denied)).headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
   it("convierte excepciones no controladas en 500 internal_error", async () => {
     const app = createApp();
     app.get("/v1/boom", () => {

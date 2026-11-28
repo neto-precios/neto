@@ -39,7 +39,16 @@ function show(state: PanelState): void {
 }
 
 const controller = createContentController({
-  extract: () => extractProductPage(document, new URL(location.href)),
+  extract: () => {
+    const extraction = extractProductPage(document, new URL(location.href));
+    // Diagnóstico sin datos personales: solo el motivo y el tipo de página.
+    if (!extraction.ok && extraction.reason !== "not_product_page")
+      logger.warn("extraction_failed", {
+        reason: extraction.reason,
+        pageKind: extraction.pageKind,
+      });
+    return extraction;
+  },
   send: sendToBackground,
   view: { show },
   mount,
@@ -54,6 +63,7 @@ function refresh(): void {
 }
 
 try {
+  logger.info("content_loaded");
   refresh();
   createPageWatcher({
     window,

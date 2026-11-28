@@ -13,8 +13,9 @@
     }
   ],
   "vars": {
-    // Orígenes de la extensión separados por comas (chrome-extension://<id>,moz-extension://<uuid>).
-    "ALLOWED_ORIGINS": ""
+    // Orígenes de la extensión separados por comas. Firefox da un moz-extension://<uuid> distinto por
+    // instalación, de ahí el comodín por esquema; en producción se añade chrome-extension://<id>.
+    "ALLOWED_ORIGINS": "moz-extension://*"
   },
   "triggers": {
     "crons": ["* * * * *", "0 * * * *", "0 3 * * *"]

@@ -67,6 +67,7 @@ veredicto, avisos) + contratos, usado por extensión y Worker.
 | D30 | Firefox ≥ 140 (antes 128) y `data_collection_permissions.required = [websiteContent, browsingActivity]` | 2026-11-28 | `data_collection_permissions` existe desde Firefox 140 (ESR actual); se envía qué productos se visitan, no solo su contenido. **Pendiente**: confirmar en la revisión de AMO, en especial con el modelo opt-out (FR-010) |
 | D31 | Semillas locales con los IDs de los fixtures reales (además de `MLM000001`) | 2026-11-28 | Los e2e sirven los fixtures reales; los IDs ficticios del quickstart no aparecerían en ninguna página |
 | D32 | Formato de dinero y fechas propio (sin `Intl`) | 2026-11-28 | La salida de `Intl` cambia entre versiones de ICU (p. ej. "sep" frente a "sept") |
+| D33 | `ALLOWED_ORIGINS` acepta comodines por esquema; por defecto `moz-extension://*` | 2026-11-28 | Firefox aplica CORS al background aunque haya permiso de host y asigna un `moz-extension://<uuid>` distinto por instalación, así que no se puede enumerar (Chrome sí lo omite). La API es pública, anónima y sin cookies; los límites son por instalación y red. Encontrado en la prueba de humo manual (quickstart §6). En producción se añade `chrome-extension://<id>` |
 
 ## Revisión del principio I (2026-11-28)
 

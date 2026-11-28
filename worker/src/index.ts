@@ -17,6 +17,18 @@ const allowedOrigins = (env: Env): string[] =>
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+/**
+ * Un origen exacto o un comodín por esquema (`moz-extension://*`): Firefox asigna un UUID de origen
+ * distinto a cada instalación, así que no se puede enumerar. La API es pública y sin cookies.
+ */
+function isAllowedOrigin(origin: string, allowed: string[]): boolean {
+  return allowed.some((entry) =>
+    entry.endsWith("://*")
+      ? origin.startsWith(entry.slice(0, -1)) && origin.length > entry.length - 1
+      : entry === origin,
+  );
+}
+
 export function createApp(makeDeps: DepsFactory = defaultDeps) {
   const app = new Hono<AppEnv>();
 
@@ -28,7 +40,8 @@ export function createApp(makeDeps: DepsFactory = defaultDeps) {
   app.use(
     "/v1/*",
     cors({
-      origin: (origin, c) => (allowedOrigins(c.env as Env).includes(origin) ? origin : null),
+      origin: (origin, c) =>
+        isAllowedOrigin(origin, allowedOrigins(c.env as Env)) ? origin : null,
       allowMethods: ["GET", "POST"],
       allowHeaders: ["Content-Type"],
       maxAge: 86400,
