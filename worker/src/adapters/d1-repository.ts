@@ -1,4 +1,4 @@
-import type { HistoryPoint, ProductRef, Support } from "@neto/shared";
+import type { HistoryPoint, ObservationRequest, ProductRef, Support } from "@neto/shared";
 
 export const productIdOf = (p: Pick<ProductRef, "siteId" | "kind" | "mlId">): string =>
   `${p.siteId}:${p.kind}:${p.mlId}`;
@@ -50,6 +50,82 @@ export class D1Repository {
       .bind(id, productId, variantKey, attributes ? JSON.stringify(attributes) : null)
       .run();
     return id;
+  }
+
+  /** Registra la instalación la primera vez que envía algo; empieza sin habilitar (R11). */
+  async ensureInstallation(id: string, now: number): Promise<void> {
+    await this.db
+      .prepare(
+        "INSERT OR IGNORE INTO installations (id, created_at, trust_updated_at) VALUES (?, ?, ?)",
+      )
+      .bind(id, now, now)
+      .run();
+  }
+
+  /** Misma instalación + variante + precio en la ventana (FR-011). */
+  async hasRecentDuplicate(
+    installationId: string,
+    variantId: string,
+    priceMinor: number,
+    since: number,
+  ): Promise<boolean> {
+    const row = await this.db
+      .prepare(
+        "SELECT 1 AS hit FROM observations WHERE installation_id = ? AND variant_id = ? AND price_minor = ? AND observed_at >= ? LIMIT 1",
+      )
+      .bind(installationId, variantId, priceMinor, since)
+      .first();
+    return row !== null;
+  }
+
+  /** Inserta la observación como `unconfirmed` y marca la variante para recálculo (R10). */
+  async insertObservation(observation: NewObservation): Promise<void> {
+    const { request: r } = observation;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO observations (id, variant_id, installation_id, net_group, observed_at, client_observed_at,
+             price_minor, currency, title, seller_id, advertised_previous_minor, discount_label, availability,
+             parser_version, extension_version)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          observation.id,
+          observation.variantId,
+          r.installationId,
+          observation.netGroup,
+          observation.observedAt,
+          r.clientObservedAt,
+          r.price.minor,
+          r.price.currency,
+          r.context.title,
+          r.context.sellerId,
+          r.context.advertisedPrevious?.minor ?? null,
+          r.context.discountLabel,
+          r.context.availability,
+          r.parserVersion,
+          r.extensionVersion,
+        ),
+      this.markDirtyStatement(observation.variantId, observation.observedAt),
+    ]);
+  }
+
+  markDirtyStatement(variantId: string, since: number): D1PreparedStatement {
+    return this.db
+      .prepare("UPDATE variants SET dirty_since = MIN(COALESCE(dirty_since, ?1), ?1) WHERE id = ?2")
+      .bind(since, variantId);
+  }
+
+  /** Marca para recálculo todas las variantes de una instalación desde su primera observación en cada una. */
+  async markInstallationVariantsDirty(installationId: string): Promise<void> {
+    await this.db
+      .prepare(
+        `UPDATE variants SET dirty_since = MIN(COALESCE(variants.dirty_since, f.first_at), f.first_at)
+         FROM (SELECT variant_id, MIN(observed_at) AS first_at FROM observations WHERE installation_id = ? GROUP BY variant_id) AS f
+         WHERE variants.id = f.variant_id`,
+      )
+      .bind(installationId)
+      .run();
   }
 
   /** Versión de la variante (clave de caché) o `null` si no existe. */
@@ -117,3 +193,11 @@ const toHistoryPoint = (row: PricePointRow): HistoryPoint => ({
   firstSeenAt: row.first_seen_at,
   lastSeenAt: row.last_seen_at,
 });
+
+export interface NewObservation {
+  id: string;
+  variantId: string;
+  netGroup: string;
+  observedAt: number;
+  request: ObservationRequest;
+}

@@ -26,11 +26,13 @@ export class SequentialIds implements IdGenerator {
   }
 }
 
-export function testDeps(clock = new FakeClock(T0)): Deps {
+export type TestDeps = Omit<Deps, "clock"> & { clock: FakeClock };
+
+export function testDeps(clock = new FakeClock(T0)): TestDeps {
   return { clock, ids: new SequentialIds(), repo: new D1Repository(env.DB), env };
 }
 
-export function testApp(deps: Deps = testDeps()) {
+export function testApp(deps: TestDeps = testDeps()) {
   const app = createApp(() => deps);
   return {
     deps,
@@ -81,4 +83,71 @@ export async function seedPoints(
     ),
   ];
   await env.DB.batch(statements);
+}
+
+export const ADMIN = { Authorization: "Bearer test-admin-token" };
+
+let installationSeq = 0;
+
+/** UUID v4 válido y determinista para pruebas. */
+export function uuid(n = ++installationSeq): string {
+  const hex = n.toString(16).padStart(12, "0");
+  return `00000000-0000-4000-8000-${hex}`;
+}
+
+/** Crea una instalación ya habilitada (sin esperar 72 h). */
+export async function eligibleInstallation(
+  id = uuid(),
+  createdAt = T0 - 10 * DAY,
+): Promise<string> {
+  await env.DB.prepare(
+    `INSERT INTO installations (id, created_at, active_days, matches, discrepancies, trust_score, eligible, status, trust_updated_at)
+     VALUES (?, ?, 5, 0, 0, 0, 1, 'active', ?)`,
+  )
+    .bind(id, createdAt, createdAt)
+    .run();
+  return id;
+}
+
+export function observationBody(
+  installationId: string,
+  clientObservedAt: number,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    installationId,
+    clientObservedAt,
+    product: {
+      siteId: "MLM",
+      kind: "catalog",
+      mlId: "MLM47104346",
+      linkedItemId: "MLM2730689123",
+      linkedCatalogId: null,
+    },
+    variant: { key: "MLM51032045", attributes: { Color: "Graphite" } },
+    price: { minor: 709900, currency: "MXN" },
+    context: {
+      title: "Samsung Galaxy A56 5g Dual Sim 256 Gb Awesome Graphite 8 Gb Ram",
+      sellerId: "3129505507",
+      advertisedPrevious: { minor: 999900, currency: "MXN" },
+      discountLabel: "29% OFF",
+      availability: "in_stock",
+    },
+    parserVersion: "1.0.0",
+    extensionVersion: "0.1.0",
+    ...overrides,
+  };
+}
+
+export const VARIANT_A = "MLM:catalog:MLM47104346:MLM51032045";
+
+export async function rows<T = Record<string, unknown>>(
+  sql: string,
+  ...binds: unknown[]
+): Promise<T[]> {
+  return (
+    await env.DB.prepare(sql)
+      .bind(...binds)
+      .all<T>()
+  ).results;
 }

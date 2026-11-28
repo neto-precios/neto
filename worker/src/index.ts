@@ -3,7 +3,10 @@ import { cors } from "hono/cors";
 import { type DepsFactory, defaultDeps } from "./deps.ts";
 import type { Env } from "./env.ts";
 import { errorResponse } from "./http.ts";
+import { adminRoutes } from "./routes/admin.ts";
 import { historyRoutes } from "./routes/history.ts";
+import { observationRoutes } from "./routes/observations.ts";
+import { telemetryRoutes } from "./routes/telemetry.ts";
 import { runScheduled } from "./scheduled.ts";
 
 export type AppEnv = { Bindings: Env; Variables: { deps: import("./deps.ts").Deps } };
@@ -32,6 +35,9 @@ export function createApp(makeDeps: DepsFactory = defaultDeps) {
   );
 
   app.route("/v1/history", historyRoutes);
+  app.route("/v1/observations", observationRoutes);
+  app.route("/v1/extraction-failures", telemetryRoutes);
+  app.route("/admin", adminRoutes);
 
   app.notFound((c) => errorResponse(c, 404, "not_found", "Ruta no encontrada"));
   app.onError((error, c) => {

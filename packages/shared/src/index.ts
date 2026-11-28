@@ -5,3 +5,6 @@ export * from "./ports.ts";
 export * from "./domain/history-stats.ts";
 export * from "./domain/price-points.ts";
 export * from "./domain/support.ts";
+export * from "./domain/context-check.ts";
+export * from "./domain/corroboration.ts";
+export * from "./domain/trust.ts";

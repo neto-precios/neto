@@ -1,4 +1,8 @@
+import { NetOrigin } from "./adapters/net-origin.ts";
 import type { Deps } from "./deps.ts";
+import { recomputeDirtyVariants } from "./services/recompute.ts";
+import { applyRetention } from "./services/retention.ts";
+import { recomputeTrust } from "./services/trust-job.ts";
 
 export const CRON = {
   everyMinute: "* * * * *",
@@ -8,11 +12,13 @@ export const CRON = {
 
 type Job = (deps: Deps) => Promise<void>;
 
-// Los trabajos se rellenan en US2 (recálculo, confianza, purga de sales y retención).
+const purgeNetData: Job = (deps) => new NetOrigin(deps.env.DB).purge(deps.clock.now());
+
+// contracts/api.md § Trabajos programados.
 const JOBS: Record<string, Job[]> = {
-  [CRON.everyMinute]: [],
-  [CRON.hourly]: [],
-  [CRON.daily]: [],
+  [CRON.everyMinute]: [recomputeDirtyVariants],
+  [CRON.hourly]: [recomputeTrust, purgeNetData],
+  [CRON.daily]: [applyRetention],
 };
 
 /** Ejecuta los trabajos asociados a una expresión cron; una expresión desconocida es un error. */
