@@ -10,7 +10,7 @@ export const CRON = {
   daily: "0 3 * * *",
 } as const;
 
-type Job = (deps: Deps) => Promise<void>;
+export type Job = (deps: Deps) => Promise<void>;
 
 const purgeNetData: Job = (deps) => new NetOrigin(deps.env.DB).purge(deps.clock.now());
 
@@ -25,5 +25,29 @@ const JOBS: Record<string, Job[]> = {
 export async function runScheduled(cron: string, deps: Deps): Promise<void> {
   const jobs = JOBS[cron];
   if (!jobs) throw new Error(`Expresión cron sin trabajos asociados: ${cron}`);
-  for (const job of jobs) await job(deps);
+  await runJobs(jobs, deps);
+}
+
+/**
+ * Corre los trabajos en orden; el fallo de uno no impide los siguientes (p. ej. la purga de datos
+ * de red, obligatoria a las 48 h, no depende de que termine la confianza). Al final relanza.
+ */
+export async function runJobs(jobs: readonly Job[], deps: Deps): Promise<void> {
+  const errors: unknown[] = [];
+  for (const job of jobs) {
+    try {
+      await job(deps);
+    } catch (error) {
+      errors.push(error);
+      console.error(
+        JSON.stringify({
+          event: "scheduled_job_failed",
+          job: job.name,
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, "Fallaron varios trabajos programados");
 }

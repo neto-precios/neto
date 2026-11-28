@@ -1,7 +1,8 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { runJobs } from "../../src/scheduled.ts";
 import { applyRetention } from "../../src/services/retention.ts";
-import { recomputeTrust } from "../../src/services/trust-job.ts";
+import { recomputeTrust, TRUST_JOB_MAX_QUERIES } from "../../src/services/trust-job.ts";
 import {
   DAY,
   FakeClock,
@@ -75,6 +76,96 @@ describe("trabajo de confianza", () => {
     expect(await rows("SELECT discrepancies, trust_score, eligible FROM installations")).toEqual([
       { discrepancies: 1, trust_score: -3, eligible: 0 },
     ]);
+  });
+});
+
+/** D1 que cuenta las sentencias preparadas (cota superior de las consultas ejecutadas). */
+function countingDb(db: D1Database): { db: D1Database; count: () => number } {
+  let prepared = 0;
+  const proxy = new Proxy(db, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (prop === "prepare")
+        return (sql: string) => {
+          prepared++;
+          return target.prepare(sql);
+        };
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { db: proxy, count: () => prepared };
+}
+
+describe("trabajo de confianza: presupuesto de consultas", () => {
+  it("hace un número fijo de consultas sin importar cuántas instalaciones u observaciones haya", async () => {
+    const api = testApp();
+    const installations = Array.from({ length: 12 }, () => uuid());
+    for (const [n, installation] of installations.entries())
+      await submitAt(api, installation, `203.0.${n}.1`);
+    // Una observación confirmada a otro precio, dentro de ±1 h: las demás (sin confirmar) discrepan.
+    const [confirmed] = installations;
+    await env.DB.prepare(
+      "UPDATE observations SET status = 'corroborated', price_minor = price_minor / 2 WHERE installation_id = ?",
+    )
+      .bind(confirmed)
+      .run();
+    // Las instalaciones antiguas pasan a habilitadas: también se marcan sucias sus variantes.
+    await env.DB.prepare("UPDATE installations SET created_at = ?")
+      .bind(T0 - 10 * DAY)
+      .run();
+    await env.DB.prepare("UPDATE variants SET dirty_since = NULL").run();
+
+    const counting = countingDb(env.DB);
+    api.deps.clock.advance(HOUR);
+    await recomputeTrust({ ...api.deps, env: { ...env, DB: counting.db } });
+
+    expect(counting.count()).toBeLessThanOrEqual(TRUST_JOB_MAX_QUERIES);
+    const trust = await rows<{ id: string; discrepancies: number }>(
+      "SELECT id, discrepancies FROM installations ORDER BY id",
+    );
+    expect(trust).toEqual(
+      installations
+        .map((id) => ({ id, discrepancies: id === confirmed ? 0 : 1 }))
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    );
+    expect(
+      await rows(
+        "SELECT COUNT(*) AS n FROM installations WHERE trust_updated_at = ?",
+        api.deps.clock.now(),
+      ),
+    ).toEqual([{ n: 12 }]);
+  });
+
+  it("una observación confirmada a más de 1 h no cuenta como discrepancia", async () => {
+    const api = testApp();
+    const [a, b] = [uuid(), uuid()];
+    await submitAt(api, a, "203.0.113.1");
+    api.deps.clock.advance(2 * HOUR);
+    await submitAt(api, b, "203.0.114.1");
+    await env.DB.prepare(
+      "UPDATE observations SET status = 'corroborated', price_minor = price_minor / 2 WHERE installation_id = ?",
+    )
+      .bind(a)
+      .run();
+    await recomputeTrust(api.deps);
+    expect(await rows("SELECT discrepancies FROM installations WHERE id = ?", b)).toEqual([
+      { discrepancies: 0 },
+    ]);
+  });
+});
+
+describe("trabajos programados", () => {
+  it("el fallo de un trabajo no impide los siguientes y se relanza al final", async () => {
+    const ran: string[] = [];
+    const failing = async () => {
+      ran.push("trust");
+      throw new Error("límite de consultas");
+    };
+    const purge = async () => {
+      ran.push("purge");
+    };
+    await expect(runJobs([failing, purge], testDeps())).rejects.toThrow("límite de consultas");
+    expect(ran).toEqual(["trust", "purge"]);
   });
 });
 
