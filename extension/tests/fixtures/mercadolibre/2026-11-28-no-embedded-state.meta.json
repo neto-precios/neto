@@ -28,9 +28,6 @@
       "discountLabel": null,
       "availability": "in_stock"
     },
-    "sourcesAgreeing": [
-      "json_ld",
-      "dom"
-    ]
+    "sourcesAgreeing": ["json_ld", "dom"]
   }
 }

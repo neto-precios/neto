@@ -7,7 +7,9 @@ test.describe("historial (US1)", () => {
     const graphite = fixture("catalog-variant-a");
     await page.goto(graphite.url);
     const box = panel(page);
-    await expect(box.getByRole("heading", { name: "Historial de precios" })).toBeVisible({ timeout: 2000 });
+    await expect(box.getByRole("heading", { name: "Historial de precios" })).toBeVisible({
+      timeout: 2000,
+    });
     await acceptNoticeInPanel(page);
     await expect(box.locator('[data-stat="max"]')).toHaveText("$7,499", { timeout: 2000 });
     await expect(box.locator('[data-stat="current"]')).toHaveText("$7,099");
