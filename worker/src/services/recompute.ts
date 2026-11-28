@@ -47,8 +47,13 @@ async function recomputeVariant(
     from - 2 * CORROBORATION_WINDOW_MS,
   );
   const window = all.map((o) => toEvaluationInput(o, variant));
-  let last: Money | null = await store.lastConfirmedBefore(variant.id, from);
-  let lastConfirmed: { minor: number; at: number } | null = null;
+  const before = await store.lastConfirmedBefore(variant.id, from);
+  let last: Money | null = before?.price ?? null;
+  // Si la ventana no confirma nada, el último corroborado es el anterior a ella (o ninguno): el que
+  // estaba guardado pudo venir de una instalación ya excluida.
+  let lastConfirmed: { minor: number; at: number } | null = before
+    ? { minor: before.price.minor, at: before.at }
+    : null;
 
   const evaluations: Array<SavedEvaluation & { observedAt: number; price: Money }> = [];
   for (const target of window.filter((o) => o.observedAt >= from)) {
@@ -67,14 +72,15 @@ async function recomputeVariant(
 
   await store.saveRecompute({
     variantId: variant.id,
-    dirtySinceRead: variant.dirtySince,
+    dirtyGenerationRead: variant.dirtyGeneration,
+    windowStart: from,
     evaluations,
     fromDay: dayOf(from),
     points: aggregateDailyPoints(evaluations),
     lastConfirmed,
     now,
   });
-  await store.refreshProductContext(variant.productId, variant.kind);
+  await store.refreshProductContext(variant.productId, variant.kind, variant, variant.id);
 }
 
 function toEvaluationInput(o: StoredObservation, variant: DirtyVariant): ObservationForEvaluation {

@@ -1,7 +1,9 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { EvaluationStore } from "../../src/adapters/d1-evaluation.ts";
 import { recomputeDirtyVariants } from "../../src/services/recompute.ts";
 import {
+  ADMIN,
   DAY,
   eligibleInstallation,
   FakeClock,
@@ -122,5 +124,85 @@ describe("recálculo de variantes sucias", () => {
     for (const n of [1, 2, 3]) await submit(api, await eligibleInstallation(), `203.0.113.${n}`);
     await recomputeDirtyVariants(api.deps);
     expect((await rows<{ id: string }>("SELECT id FROM variants"))[0]?.id).toBe(VARIANT_A);
+  });
+});
+
+describe("regresiones del recálculo", () => {
+  it("una observación que llega mientras se recalcula deja la variante sucia", async () => {
+    const api = testApp();
+    await submit(api, await eligibleInstallation(), "203.0.113.1");
+    const store = new EvaluationStore(env.DB);
+    const [variant] = await store.listDirtyVariants(10);
+    if (!variant) throw new Error("variante no sucia");
+    // Llega otra observación (posterior: `dirty_since` no cambia) antes de guardar el recálculo.
+    api.deps.clock.advance(HOUR);
+    await submit(api, await eligibleInstallation(), "203.0.113.2");
+    await store.saveRecompute({
+      variantId: variant.id,
+      dirtyGenerationRead: variant.dirtyGeneration,
+      windowStart: variant.dirtySince,
+      evaluations: [],
+      fromDay: "2026-11-01",
+      points: [],
+      lastConfirmed: null,
+      now: api.deps.clock.now(),
+    });
+    expect(await rows("SELECT dirty_since FROM variants")).toEqual([{ dirty_since: T0 }]);
+    await recomputeDirtyVariants(api.deps);
+    expect(await rows("SELECT dirty_since FROM variants")).toEqual([{ dirty_since: null }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM observations WHERE evaluated_at IS NULL")).toEqual(
+      [{ n: 0 }],
+    );
+  });
+
+  it("tras excluir una instalación, el último corroborado deja de mostrarse si ya no hay confirmados", async () => {
+    const api = testApp();
+    const bad = await eligibleInstallation();
+    await submit(api, bad, "203.0.113.1");
+    for (const n of [2, 3]) await submit(api, await eligibleInstallation(), `203.0.113.${n}`);
+    await recomputeDirtyVariants(api.deps);
+    expect(await rows("SELECT last_corroborated_price_minor FROM variants")).toEqual([
+      { last_corroborated_price_minor: 709900 },
+    ]);
+
+    const excluded = await api.post(
+      `/admin/installations/${bad}/exclude`,
+      { reason: "abuso" },
+      ADMIN,
+    );
+    expect(excluded.status).toBe(200);
+    api.deps.clock.advance(1000);
+    await recomputeDirtyVariants(api.deps);
+    expect(
+      await rows("SELECT last_corroborated_price_minor, last_corroborated_at FROM variants"),
+    ).toEqual([{ last_corroborated_price_minor: null, last_corroborated_at: null }]);
+    const query = "siteId=MLM&kind=catalog&mlId=MLM47104346&variantKey=MLM51032045";
+    const body = (await (await api.get(`/v1/history?${query}`)).json()) as Record<string, unknown>;
+    expect(body.lastCorroborated).toBeNull();
+  });
+
+  it("si cambia el contexto del producto, las demás variantes se recalculan", async () => {
+    const api = testApp();
+    const other = await eligibleInstallation();
+    const body = observationBody(other, api.deps.clock.now(), {
+      variant: { key: "MLM99999999", attributes: null },
+      price: { minor: 100, currency: "MXN" },
+      context: {
+        ...observationBody(other, 0).context,
+        title: "Licuadora Oster 600 W",
+        advertisedPrevious: null,
+      },
+    });
+    await api.post("/v1/observations", body, { "CF-Connecting-IP": "198.51.100.1" });
+    await recomputeDirtyVariants(api.deps);
+    expect(await rows("SELECT status FROM observations")).toEqual([{ status: "unconfirmed" }]);
+
+    api.deps.clock.advance(HOUR);
+    for (const n of [1, 2, 3]) await submit(api, await eligibleInstallation(), `203.0.113.${n}`);
+    await recomputeDirtyVariants(api.deps); // fija el título canónico y ensucia la otra variante
+    await recomputeDirtyVariants(api.deps);
+    expect(
+      await rows("SELECT status, status_reason FROM observations WHERE price_minor = 100"),
+    ).toEqual([{ status: "discarded", status_reason: "context_mismatch" }]);
   });
 });
