@@ -38,14 +38,16 @@ function setup(
     if (message.type === "watch.add") return watchAddResponse;
     return undefined;
   });
+  const unmount = vi.fn();
   const controller = createContentController({
     extract: () => extraction,
     send: send as never,
     view: { show: (state) => shown.push(state) },
     mount: () => undefined,
+    unmount,
     pageUrl: () => "https://www.mercadolibre.com.mx/x/p/MLM51032045",
   });
-  return { controller, shown, send };
+  return { controller, shown, send, unmount };
 }
 
 describe("content controller", () => {
@@ -113,6 +115,7 @@ describe("content controller", () => {
       }) as never,
       view: { show: (state) => shown.push(state as never) },
       mount: () => undefined,
+      unmount: () => undefined,
       pageUrl: () => "https://www.mercadolibre.com.mx/x",
     });
     const first = controller.refresh();
@@ -210,5 +213,82 @@ describe("content controller", () => {
     await controller.refresh();
     await controller.handleAction({ type: "watch.add", targetPriceMinor: null });
     expect(shown.at(-1)).toMatchObject({ follow: { limitReached: true } });
+  });
+
+  describe("tras una navegación sin recarga que deja de extraerse", () => {
+    function navigating(failure: PageExtraction) {
+      let current: PageExtraction = okExtraction;
+      const shown: Array<{ kind: string }> = [];
+      const unmount = vi.fn();
+      const send = vi.fn(async (message: { type: string }) => {
+        if (message.type === "history.get") return { ok: true, history: history([hp(1, 1000)]) };
+        if (message.type === "settings.get") return { contributionEnabled: true, noticeShownAt: 1 };
+        return null;
+      });
+      const controller = createContentController({
+        extract: () => current,
+        send: send as never,
+        view: { show: (state) => shown.push(state) },
+        mount: () => undefined,
+        unmount,
+        pageUrl: () => "https://www.mercadolibre.com.mx/x/p/MLM51032045",
+      });
+      return {
+        controller,
+        shown,
+        send,
+        unmount,
+        fail: () => {
+          current = failure;
+        },
+        recover: () => {
+          current = okExtraction;
+        },
+      };
+    }
+
+    it.each([
+      ["not_product_page", null],
+      ["out_of_stock", "item"],
+      ["price_missing", "catalog"],
+      ["price_sources_disagree", "item"],
+      ["parse_error", "catalog"],
+    ] as const)("con %s quita el panel y olvida la variante a seguir", async (reason, pageKind) => {
+      const t = navigating({ ok: false, reason, pageKind } as PageExtraction);
+      await t.controller.refresh();
+      expect(t.shown.at(-1)?.kind).toBe("history");
+      t.fail();
+      await t.controller.refresh();
+      expect(t.unmount).toHaveBeenCalledTimes(1);
+      // El botón «Seguir» del producto anterior ya no puede seguir esa variante.
+      await t.controller.handleAction({ type: "watch.add", targetPriceMinor: null });
+      expect(t.send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "watch.add" }));
+    });
+
+    it("con variante incierta sustituye el panel por uncertain sin quitarlo", async () => {
+      const t = navigating({ ok: false, reason: "variant_ambiguous", pageKind: "catalog" });
+      await t.controller.refresh();
+      t.fail();
+      await t.controller.refresh();
+      expect(t.unmount).not.toHaveBeenCalled();
+      expect(t.shown.at(-1)?.kind).toBe("uncertain");
+    });
+
+    it("no reenvía el mismo fallo mientras la página no cambie", async () => {
+      const t = navigating({ ok: false, reason: "price_missing", pageKind: "item" });
+      t.fail();
+      await t.controller.refresh();
+      await t.controller.refresh();
+      await t.controller.refresh();
+      const failures = () =>
+        t.send.mock.calls.filter(([m]) => m.type === "extraction.failed").length;
+      expect(failures()).toBe(1);
+      // Tras una extracción correcta, un nuevo fallo vuelve a reportarse.
+      t.recover();
+      await t.controller.refresh();
+      t.fail();
+      await t.controller.refresh();
+      expect(failures()).toBe(2);
+    });
   });
 });

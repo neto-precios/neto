@@ -16,6 +16,8 @@ export interface ContentControllerDeps {
   view: { show(state: PanelState): void };
   /** Monta el panel la primera vez que hay algo que mostrar. */
   mount: () => void;
+  /** Quita el panel (si lo hay): tras una extracción fallida no debe quedar el producto anterior. */
+  unmount: () => void;
   /** URL de la página: es el enlace de la notificación de un seguimiento. */
   pageUrl: () => string;
 }
@@ -33,6 +35,8 @@ export function createContentController(deps: ContentControllerDeps) {
   let limitReached = false;
   // Evita reenviar la misma observación al repintar el panel (seguir, ajustes…).
   let lastSubmitted: string | null = null;
+  // Evita reenviar el mismo fallo mientras la página no cambie (repintados, mutaciones de ML…).
+  let lastFailure: string | null = null;
 
   async function refresh(): Promise<void> {
     const mine = ++generation;
@@ -42,6 +46,7 @@ export function createContentController(deps: ContentControllerDeps) {
       await handleFailure(extraction);
       return;
     }
+    lastFailure = null;
     deps.mount();
     deps.view.show({ kind: "loading" });
     const [response, settings] = await Promise.all([
@@ -96,13 +101,19 @@ export function createContentController(deps: ContentControllerDeps) {
   }
 
   async function handleFailure(extraction: Extract<PageExtraction, { ok: false }>): Promise<void> {
-    if (extraction.reason === "not_product_page") return;
     // Solo la variante incierta tiene un estado propio (R7); con otros fallos no se sabe qué producto
-    // es y el panel no se monta.
+    // es, así que se quita el panel: si venía de una navegación sin recarga, mostraría el historial
+    // y el botón «Seguir» del producto anterior.
     if (extraction.reason === "variant_ambiguous") {
       deps.mount();
       deps.view.show({ kind: "uncertain" });
+    } else {
+      deps.unmount();
     }
+    if (extraction.reason === "not_product_page") return;
+    const key = `${deps.pageUrl()}|${extraction.reason}|${extraction.pageKind}`;
+    if (key === lastFailure) return;
+    lastFailure = key;
     await deps.send({
       type: "extraction.failed",
       payload: { reason: extraction.reason, pageKind: extraction.pageKind },
