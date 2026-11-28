@@ -33,16 +33,16 @@ forma independiente.
 
 **Purpose**: monorepo, herramientas de calidad y un `npm run check` en verde sobre el esqueleto vacío.
 
-- [ ] T001 Crear `package.json` raíz con npm workspaces (`packages/shared`, `extension`, `worker`), `engines.node >= 22` y scripts `format`, `lint`, `typecheck`, `test`, `test:coverage` y `check` (= format check + lint + typecheck + unitarias + integración + cobertura, R4)
-- [ ] T002 Crear `tsconfig.base.json` con `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `module`/`moduleResolution` para ESM y bundler (R4)
-- [ ] T003 [P] Crear `biome.json` (formato + lint; ignora `dist/`, `coverage/`, `.wrangler/`, `extension/tests/fixtures/**/*.html`)
-- [ ] T004 [P] Crear `vitest.workspace.ts` con los tres proyectos y umbrales de cobertura por carpeta: `packages/shared/src/domain/**` y `extension/src/adapters/**` ≥ 90 %, resto ≥ 70 % (R4)
-- [ ] T005 [P] Crear `packages/shared/package.json` (dependencia `valibot`; exporta `src/index.ts`) y `packages/shared/tsconfig.json`
-- [ ] T006 [P] Crear `extension/package.json` (dev: `esbuild`, `happy-dom`, `@playwright/test`, `web-ext`; dependencia `@neto/shared`) con scripts `build`, `test`, `test:e2e`, `lint:firefox`, y `extension/tsconfig.json` con tipos de `chrome`
-- [ ] T007 [P] Crear `worker/package.json` (dependencias `hono`, `@neto/shared`; dev: `wrangler`, `@cloudflare/vitest-pool-workers`) con scripts `dev`, `deploy`, `test`, `db:migrate:local`, `db:seed:local`; `worker/tsconfig.json`; y `worker/wrangler.jsonc` con binding D1 `DB` (base `neto`), `migrations_dir`, variable `ALLOWED_ORIGINS` y Cron Triggers `* * * * *`, `0 * * * *`, `0 3 * * *` ([contracts/api.md](contracts/api.md) § Trabajos programados)
-- [ ] T008 [P] Completar `.gitignore` con `node_modules/`, `dist/`, `coverage/`, `.wrangler/`, `.dev.vars`, `.env*`, `*.log`, `playwright-report/`, `test-results/`, `web-ext-artifacts/`, `.DS_Store`
-- [ ] T009 [P] Crear `.github/workflows/ci.yml`: Node 22, `npm ci`, `npm run check`; job aparte con `npx playwright install chromium` y `npm run -w extension test:e2e`
-- [ ] T010 Ejecutar `npm install` y `npm run check` sobre el esqueleto (una prueba trivial por workspace) y dejarlo en verde; commitear `package-lock.json`
+- [X] T001 Crear `package.json` raíz con npm workspaces (`packages/shared`, `extension`, `worker`), `engines.node >= 22` y scripts `format`, `lint`, `typecheck`, `test`, `test:coverage` y `check` (= format check + lint + typecheck + unitarias + integración + cobertura, R4)
+- [X] T002 Crear `tsconfig.base.json` con `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `module`/`moduleResolution` para ESM y bundler (R4)
+- [X] T003 [P] Crear `biome.json` (formato + lint; ignora `dist/`, `coverage/`, `.wrangler/`, `extension/tests/fixtures/**/*.html`)
+- [X] T004 [P] Crear `vitest.workspace.ts` con los tres proyectos y umbrales de cobertura por carpeta: `packages/shared/src/domain/**` y `extension/src/adapters/**` ≥ 90 %, resto ≥ 70 % (R4)
+- [X] T005 [P] Crear `packages/shared/package.json` (dependencia `valibot`; exporta `src/index.ts`) y `packages/shared/tsconfig.json`
+- [X] T006 [P] Crear `extension/package.json` (dev: `esbuild`, `happy-dom`, `@playwright/test`, `web-ext`; dependencia `@neto/shared`) con scripts `build`, `test`, `test:e2e`, `lint:firefox`, y `extension/tsconfig.json` con tipos de `chrome`
+- [X] T007 [P] Crear `worker/package.json` (dependencias `hono`, `@neto/shared`; dev: `wrangler`, `@cloudflare/vitest-pool-workers`) con scripts `dev`, `deploy`, `test`, `db:migrate:local`, `db:seed:local`; `worker/tsconfig.json`; y `worker/wrangler.jsonc` con binding D1 `DB` (base `neto`), `migrations_dir`, variable `ALLOWED_ORIGINS` y Cron Triggers `* * * * *`, `0 * * * *`, `0 3 * * *` ([contracts/api.md](contracts/api.md) § Trabajos programados)
+- [X] T008 [P] Completar `.gitignore` con `node_modules/`, `dist/`, `coverage/`, `.wrangler/`, `.dev.vars`, `.env*`, `*.log`, `playwright-report/`, `test-results/`, `web-ext-artifacts/`, `.DS_Store`
+- [X] T009 [P] Crear `.github/workflows/ci.yml`: Node 22, `npm ci`, `npm run check`; job aparte con `npx playwright install chromium` y `npm run -w extension test:e2e`
+- [X] T010 Ejecutar `npm install` y `npm run check` sobre el esqueleto (una prueba trivial por workspace) y dejarlo en verde; commitear `package-lock.json`
 
 **Checkpoint**: `npm run check` pasa en local.
 
