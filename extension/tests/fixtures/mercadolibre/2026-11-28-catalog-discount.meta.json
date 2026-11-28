@@ -1,0 +1,36 @@
+{
+  "url": "https://www.mercadolibre.com.mx/celular-samsung-galaxy-a16-4g-128gb-4-gb-ram-negro/p/MLM45806032",
+  "capturedAt": "2026-11-28T03:59:41.923Z",
+  "source": "real",
+  "expected": {
+    "ok": true,
+    "product": {
+      "siteId": "MLM",
+      "kind": "catalog",
+      "mlId": "MLM45748768",
+      "linkedItemId": "MLM4698841644",
+      "linkedCatalogId": null
+    },
+    "variant": {
+      "key": "MLM45806032",
+      "attributes": {
+        "Memoria interna": "128 GB"
+      }
+    },
+    "price": {
+      "minor": 275972,
+      "currency": "MXN"
+    },
+    "context": {
+      "title": "Celular Samsung Galaxy A16 4g 128gb 4 Gb Ram Negro",
+      "sellerId": "3129505507",
+      "advertisedPrevious": {
+        "minor": 499900,
+        "currency": "MXN"
+      },
+      "discountLabel": "44% OFF",
+      "availability": "in_stock"
+    },
+    "sourcesAgreeing": ["json_ld", "embedded_state", "dom"]
+  }
+}

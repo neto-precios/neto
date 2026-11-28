@@ -1,0 +1,31 @@
+{
+  "url": "https://articulo.mercadolibre.com.mx/MLM-2110260097-anfora-barro-brunido-hecho-mano-artesania-mexicana-_JM",
+  "capturedAt": "2026-11-28T04:14:42.780Z",
+  "source": "real",
+  "expected": {
+    "ok": true,
+    "product": {
+      "siteId": "MLM",
+      "kind": "item",
+      "mlId": "MLM2110260097",
+      "linkedItemId": null,
+      "linkedCatalogId": null
+    },
+    "variant": {
+      "key": "181231101026",
+      "attributes": null
+    },
+    "price": {
+      "minor": 79700,
+      "currency": "MXN"
+    },
+    "context": {
+      "title": "Anfora Barro Bruñido Hecho Mano Artesania Mexicana",
+      "sellerId": "1759570662",
+      "advertisedPrevious": null,
+      "discountLabel": null,
+      "availability": "in_stock"
+    },
+    "sourcesAgreeing": ["json_ld", "embedded_state", "dom"]
+  }
+}

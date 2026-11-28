@@ -1,0 +1,11 @@
+{
+  "url": "https://www.mercadolibre.com.ar/celular-samsung-galaxy-a16-128gb-4gb-ram/p/MLA48955880",
+  "capturedAt": "2026-11-28T04:47:34.121Z",
+  "source": "real",
+  "expected": {
+    "ok": false,
+    "reason": "currency_mismatch",
+    "pageKind": "catalog"
+  },
+  "note": "Sitio de Argentina: no soportado en v1."
+}
