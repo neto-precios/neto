@@ -116,7 +116,7 @@ y completar la auditoría manual de SC-002/SC-003/SC-009.
 | §4 | 13 e2e en verde: 4.1–4.11 (4.10 vía `__netoPollWatches`, equivalente a `dev:fire-alarm`) + SC-001 (20 cargas: panel < 200 ms, historial < 2 s) |
 | §5 | 7 pruebas de integridad en verde (SC-006, FR-012d, FR-012e, FR-012f, SC-008) |
 | §6 | 2026-11-28, Firefox ≥ 140 con complemento temporal, contra páginas **reales** de ML (no fixtures): historial, veredicto, estado vacío, contribución (202 y `duplicate` al recargar), variante (estado `uncertain` sin recargar, variante correcta tras recargar), seguir/dejar de seguir con y sin objetivo, lista en opciones y contribución desactivada. Encontró y se corrigieron 3 fallos: CORS en Firefox (D33), «Actual» tomado del historial en vez de la página, y el panel perdido cuando ML vuelve a renderizar su bloque |
-| §7 | Pendiente (despliegue) |
+| §7 | 2026-11-28: D1 `neto` creada (WNAM) y migraciones 0001–0002 aplicadas en remoto; `ADMIN_TOKEN` cargado como secreto; worker desplegado en `https://neto-api.neto-worker.workers.dev`. Humo: `/v1/history` 200, `/admin` 401 sin token y 404 con token, preflight CORS `moz-extension://*` 204 |
 
 Notas: los escenarios usan los IDs de los fixtures reales (D31); "sin stock" es un fixture sintético
 hasta tener una captura real (D18).
