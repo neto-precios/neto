@@ -65,3 +65,7 @@ El adaptador se prueba contra páginas reales (principio III). Para añadir o ac
 Los endpoints `/admin/*` (excluir o restaurar instalaciones, registrar verificaciones manuales, cola
 de verificación, fallos de extracción) requieren `Authorization: Bearer <ADMIN_TOKEN>`. Ver
 [`contracts/api.md`](specs/001-crowd-price-history/contracts/api.md).
+
+## Licencia
+
+Neto es software libre bajo la [GNU Affero General Public License v3.0 o posterior](LICENSE) (AGPL-3.0-or-later). Si despliegas una versión modificada del servicio, tienes que ofrecer su código fuente a quienes lo usen.
