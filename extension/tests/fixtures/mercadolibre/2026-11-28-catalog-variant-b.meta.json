@@ -1,0 +1,35 @@
+{
+  "url": "https://www.mercadolibre.com.mx/samsung-galaxy-a56-5g-256-gb-8-gb-ram-rosa/p/MLM47112282",
+  "capturedAt": "2026-11-28T04:47:09.301Z",
+  "source": "real",
+  "expected": {
+    "ok": true,
+    "product": {
+      "siteId": "MLM",
+      "kind": "catalog",
+      "mlId": "MLM47104346",
+      "linkedItemId": "MLM6118291278",
+      "linkedCatalogId": null
+    },
+    "variant": {
+      "key": "MLM47112282",
+      "attributes": {
+        "Color": "Rosa",
+        "Memoria interna": "256 GB",
+        "Memoria RAM": "8 GB"
+      }
+    },
+    "price": {
+      "minor": 874900,
+      "currency": "MXN"
+    },
+    "context": {
+      "title": "Samsung Galaxy A56 5g 256 GB 8 GB RAM Rosa",
+      "sellerId": "1033252742",
+      "advertisedPrevious": null,
+      "discountLabel": null,
+      "availability": "in_stock"
+    },
+    "sourcesAgreeing": ["json_ld", "embedded_state", "dom"]
+  }
+}

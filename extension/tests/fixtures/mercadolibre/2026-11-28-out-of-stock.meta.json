@@ -1,0 +1,12 @@
+{
+  "url": "https://articulo.mercadolibre.com.mx/MLM-2110260097-anfora-barro-brunido-hecho-mano-artesania-mexicana-_JM?neto_fixture=out-of-stock",
+  "capturedAt": "2026-11-28T04:14:42.780Z",
+  "source": "synthetic",
+  "derivedFrom": "2026-11-28-item-no-variants.html",
+  "note": "No se encontró una página real sin stock durante la captura: se marcó como pausada y OutOfStock. Sustituir por una captura real.",
+  "expected": {
+    "ok": false,
+    "reason": "out_of_stock",
+    "pageKind": "item"
+  }
+}

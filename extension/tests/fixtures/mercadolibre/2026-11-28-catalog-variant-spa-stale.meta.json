@@ -1,0 +1,11 @@
+{
+  "url": "https://www.mercadolibre.com.mx/samsung-galaxy-a56-5g-256-gb-8-gb-ram-rosa/p/MLM47112282",
+  "capturedAt": "2026-11-28T04:46:55.883Z",
+  "source": "real",
+  "expected": {
+    "ok": false,
+    "reason": "variant_ambiguous",
+    "pageKind": "catalog"
+  },
+  "note": "Capturada tras elegir Rosa en la página de Graphite: la URL cambió sin recargar, pero JSON-LD y estado embebido siguen siendo de Graphite (R7)."
+}

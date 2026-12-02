@@ -1,27 +1,20 @@
 <!--
 Sync Impact Report
 ==================
-Version change: (template, unversioned) → 1.0.0
-Bump rationale: first ratification; every placeholder replaced with concrete governance.
+Version change: 1.0.0 → 1.0.1
+Bump rationale: PATCH. Concreta las herramientas y umbrales de "Estándares de calidad" ahora que el
+stack está decidido (lo pedía la propia constitución). No cambia ningún principio ni regla.
 
-Modified principles (placeholder → new title):
-- [PRINCIPLE_1_NAME] → I. Código legible y explícito
-- [PRINCIPLE_2_NAME] → II. Pruebas primero (NO NEGOCIABLE)
-- [PRINCIPLE_3_NAME] → III. Integraciones externas probadas con fixtures reales
-- [PRINCIPLE_4_NAME] → IV. Simplicidad y dependencias mínimas
-- [PRINCIPLE_5_NAME] → V. Fallos visibles y diagnosticables
+Modified sections:
+- Estándares de calidad: se añade la lista "Herramientas vigentes" (Biome, tsc --strict, Vitest con
+  istanbul, umbrales 90/70, `npm run check`).
 
-Added sections:
-- Estándares de calidad (antes [SECTION_2_NAME])
-- Flujo de desarrollo y revisión (antes [SECTION_3_NAME])
-- Governance (contenido completo)
+Templates/artefactos revisados:
+- .specify/templates/plan-template.md: sin cambios (el Constitution Check sigue siendo genérico) ✅
+- specs/001-crowd-price-history/research.md (R4): ya describe estas herramientas ✅
+- docs/arquitectura.md: D4 y D19 registran la decisión ✅
 
-Removed sections: none
-
-Deferred items / TODOs:
-- Stack todavía no decidido (docs/arquitectura.md no existe): los umbrales y herramientas concretas
-  (linter, formateador, verificador de tipos, runner de pruebas) se fijarán en el plan de la primera
-  feature, respetando los requisitos de "Estándares de calidad".
+Deferred items / TODOs: ninguno.
 -->
 
 # Neto Constitution
@@ -114,6 +107,15 @@ mantenibilidad exige poder diagnosticar fallos sin reproducirlos a ciegas.
   cada cambio.
 - **Automatización**: todas las verificaciones anteriores MUST ejecutarse con un único comando local
   y en CI sobre cada cambio.
+- **Herramientas vigentes** (decididas en la feature 001, `docs/arquitectura.md` D4 y D19):
+  - Formato y lint: Biome (`biome.json`), sin advertencias.
+  - Tipos: `tsc` con `strict`, `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes`.
+  - Pruebas: Vitest (proyectos por workspace; Worker con `@cloudflare/vitest-plugin`), Playwright para
+    e2e y `web-ext lint` para Firefox.
+  - Cobertura (istanbul): ≥ 90 % de líneas en `packages/shared/src/domain/**` y
+    `extension/src/adapters/**`; ≥ 70 % en el resto.
+  - Comando único: `npm run check` (formato, lint, tipos, pruebas con cobertura y `web-ext lint`); CI
+    lo ejecuta y, aparte, los e2e.
 
 ## Flujo de desarrollo y revisión
 
@@ -146,4 +148,4 @@ mantenibilidad exige poder diagnosticar fallos sin reproducirlos a ciegas.
 - La constitución MUST revisarse cuando se decida el stack técnico para concretar herramientas y
   umbrales de los *Estándares de calidad*.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-28

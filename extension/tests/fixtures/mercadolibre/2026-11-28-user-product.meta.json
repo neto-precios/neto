@@ -1,0 +1,31 @@
+{
+  "url": "https://www.mercadolibre.com.mx/taladro-milwaukee-modelo-2607-20-con-funcion-de-rotomartillo/up/MLMU5669307556",
+  "capturedAt": "2026-11-28T04:47:25.550Z",
+  "source": "real",
+  "expected": {
+    "ok": true,
+    "product": {
+      "siteId": "MLM",
+      "kind": "user_product",
+      "mlId": "MLMU5669307556",
+      "linkedItemId": "MLM6460596596",
+      "linkedCatalogId": null
+    },
+    "variant": {
+      "key": "default",
+      "attributes": null
+    },
+    "price": {
+      "minor": 249900,
+      "currency": "MXN"
+    },
+    "context": {
+      "title": "Taladro Milwaukee Modelo 2607-20 Con Función De Rotomartillo (Usado)",
+      "sellerId": "664207635",
+      "advertisedPrevious": null,
+      "discountLabel": null,
+      "availability": "in_stock"
+    },
+    "sourcesAgreeing": ["json_ld", "embedded_state", "dom"]
+  }
+}

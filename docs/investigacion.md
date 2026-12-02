@@ -19,7 +19,7 @@
 
 | Campo     | Valor                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------- |
-| Extensión | *Keepa – Amazon Price Tracker*                                                                                |
+| Extensión | _Keepa – Amazon Price Tracker_                                                                                |
 | Versión   | 4.19                                                                                                          |
 | ID        | `amptra@keepa.com` (build para Firefox, firmado por Mozilla)                                                  |
 | Origen    | XPI instalado en el perfil local de Zen Browser                                                               |
@@ -122,7 +122,7 @@ subprotocolo WebSocket = token
 
 ### 1.9 Telemetría
 
-- Reportes de error: `POST https://dyn.keepa.com/service/bugreport/?user=<token>&type=<navegador>&version=<v>` (con *throttling* de 10–20 min).
+- Reportes de error: `POST https://dyn.keepa.com/service/bugreport/?user=<token>&type=<navegador>&version=<v>` (con _throttling_ de 10–20 min).
 - URL de desinstalación: `https://dyn.keepa.com/app/stats/?type=uninstall&version=…`.
 
 ### 1.10 Observaciones de seguridad y calidad
@@ -130,7 +130,7 @@ subprotocolo WebSocket = token
 - **Superficie remota**: la combinación de registro dinámico de listeners por ruta (`l`), `webRequestBlocking` y el handler `hhhh` sobre `<all_urls>` permite a quien controle el servidor interceptar y modificar peticiones del navegador.
 - Regex recibidas del servidor se ejecutan sin límite (riesgo de ReDoS).
 - `postMessage(..., "*")` entre background, iframe y content script.
-- El token viaja en la *query string* de los reportes de error.
+- El token viaja en la _query string_ de los reportes de error.
 - Lógica de scraping duplicada casi íntegramente entre `content.js` y `keepa.js`.
 
 **Defectos encontrados** (referencias al código formateado):
@@ -194,7 +194,7 @@ Conclusión observada: los endpoints de búsqueda y detalle de producto **ya no 
 ### 3.2 API con autenticación (no verificado)
 
 - Fuentes secundarias indican que los precios se están migrando a `GET /items/{item_id}/prices`, que requiere token OAuth2 Bearer ([Scraperly](https://scraperly.com/scrape/mercado-libre)).
-- La documentación oficial de reseñas indica que requiere token válido, pero sin *scope* especial para ítems públicos ([ML Developers](https://developers.mercadolibre.com.bo/en_us/products-reviews)).
+- La documentación oficial de reseñas indica que requiere token válido, pero sin _scope_ especial para ítems públicos ([ML Developers](https://developers.mercadolibre.com.bo/en_us/products-reviews)).
 - **No se comprobó** si un token de aplicación registrada da acceso a búsqueda/ítems, ni con qué cuotas.
 
 ### 3.3 Páginas web (probado con `curl` el 2026-11-27)
@@ -220,9 +220,9 @@ Método: Chrome con sesión de Mercado Libre iniciada, lectura del DOM y de los 
 
 | URL                                      | Identificador        | Observado                                                                                        |
 | ---------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `/p/MLM<n>`                              | producto de catálogo | Muestra la oferta ganadora (*buy box*) de un vendedor concreto (`item_id`)                       |
+| `/p/MLM<n>`                              | producto de catálogo | Muestra la oferta ganadora (_buy box_) de un vendedor concreto (`item_id`)                       |
 | `articulo.mercadolibre.com.mx/MLM-<n>-…` | publicación          | Si la publicación pertenece a un catálogo, **redirige** a `/p/MLM<n>?pdp_filters=item_id:MLM<n>` |
-| `/up/MLMU<n>`                            | *user product*       | Producto de vendedor que agrupa publicaciones; expone también un `item_id`                       |
+| `/up/MLMU<n>`                            | _user product_       | Producto de vendedor que agrupa publicaciones; expone también un `item_id`                       |
 
 **Dónde está el precio**
 
@@ -237,7 +237,9 @@ Método: Chrome con sesión de Mercado Libre iniciada, lectura del DOM y de los 
 - En la página de catálogo, el precio corresponde a la oferta ganadora; si cambia el vendedor ganador, cambia el precio del "producto" sin que ningún vendedor haya cambiado el suyo.
 - La página expone a la vez `item_id` y `catalog_product_id`, por lo que una publicación y su producto de catálogo pueden relacionarse.
 - El estado embebido incluye `loyalty_level` del visitante. **No se verificó** si el precio mostrado varía según el usuario (nivel de lealtad, suscripción) o la ubicación.
-- **No se verificó** si al cambiar de variante cambia la URL o solo el estado de la página.
+- **Cambio de variante** (verificado al capturar fixtures el 2026-11-28): ML cambia la URL **sin recargar** la página. En catálogo navega a otro producto hijo (`/p/MLM<hijo>?product_trigger_id=…&picker=true`); en publicación añade `?attributes=<ATRIBUTO>:<valor en base64>`. El DOM (selectores y precio) se actualiza, pero el JSON-LD y el estado embebido **siguen siendo los de la variante anterior**. Recargar la URL resultante sí devuelve las tres fuentes coherentes.
+- En catálogo, cada combinación de atributos es un producto hijo con su propio ID; el estado embebido expone el padre en `history.parent_product_id`. En publicación, la variante es `variation_id`; incluso publicaciones sin selectores visibles traen uno.
+- El estado embebido es JavaScript (`_n.ctx.r={…};…`), no JSON puro, e incluye además del `loyalty_level` el nombre, correo, `user_id`, CP, ciudad y `address_id` del visitante, un `csrfToken` y un ID de dispositivo (`d2id`).
 - Una petición a la misma URL **sin cookies** (`fetch` con `credentials: "omit"` desde la propia página) devolvió 200 con un documento de ~12 KB sin datos del producto: solo scripts de medición y de detección de bots.
 
 ### 3.6 Documentación y términos de ML Developers (leídos el 2026-11-27)
@@ -256,12 +258,11 @@ Método: Chrome con sesión de Mercado Libre iniciada, lectura del DOM y de los 
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.13     | "Contenido de Mercado Libre" = datos que ML pone a disposición vía la API; excluye la información obtenida por el desarrollador con independencia de ML y de la API |
 
-
 ---
 
 ## 4. Preguntas abiertas
 
-1. ~~¿Qué expone una página de producto de ML?~~ Respondida en 3.5. Quedan: ¿cambia la URL al elegir variante? ¿Varía el precio mostrado según el usuario (lealtad, suscripción) o la ubicación?
+1. ~~¿Qué expone una página de producto de ML?~~ Respondida en 3.5, también si cambia la URL al elegir variante (sí, sin recargar). Queda: ¿varía el precio mostrado según el usuario (lealtad, suscripción) o la ubicación?
 2. ¿Una app registrada en ML Developers obtiene acceso a `/items/bulk` y `/search` para ítems de terceros? ¿Con qué cuotas? (Términos leídos en 3.6; el acceso no se probó.) ¿Permitiría ML, con la autorización expresa de la cláusula 5.4, usar la API para verificar precios de un historial?
 3. ¿Qué dicen los términos de uso de ML sobre extensiones que leen precios de páginas visitadas por el usuario?
 4. ¿Qué cambio de política afectó a MeliTracker y UpSeller, y cuándo?

@@ -1,0 +1,38 @@
+{
+  "url": "https://www.mercadolibre.com.mx/samsung-galaxy-a56-5g-dual-sim-256-gb-awesome-graphite-8-gb-ram/p/MLM51032045",
+  "capturedAt": "2026-11-28T04:13:17.817Z",
+  "source": "real",
+  "expected": {
+    "ok": true,
+    "product": {
+      "siteId": "MLM",
+      "kind": "catalog",
+      "mlId": "MLM47104346",
+      "linkedItemId": "MLM2730689123",
+      "linkedCatalogId": null
+    },
+    "variant": {
+      "key": "MLM51032045",
+      "attributes": {
+        "Color": "Graphite",
+        "Memoria interna": "256 GB",
+        "Memoria RAM": "8 GB"
+      }
+    },
+    "price": {
+      "minor": 709900,
+      "currency": "MXN"
+    },
+    "context": {
+      "title": "Samsung Galaxy A56 5g Dual Sim 256 Gb Awesome Graphite 8 Gb Ram",
+      "sellerId": "3129505507",
+      "advertisedPrevious": {
+        "minor": 999900,
+        "currency": "MXN"
+      },
+      "discountLabel": "29% OFF",
+      "availability": "in_stock"
+    },
+    "sourcesAgreeing": ["json_ld", "embedded_state", "dom"]
+  }
+}

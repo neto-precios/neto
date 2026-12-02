@@ -1,0 +1,12 @@
+import type { D1Migration } from "cloudflare:test";
+import type { Env } from "../src/env.ts";
+
+declare global {
+  namespace Cloudflare {
+    interface Env extends ProjectEnv {}
+  }
+}
+
+interface ProjectEnv extends Env {
+  TEST_MIGRATIONS: D1Migration[];
+}

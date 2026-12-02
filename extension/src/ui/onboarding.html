@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bienvenida a Neto</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1f1f1f; line-height: 1.5; }
+      h1 { font-size: 24px; }
+      ul { padding-left: 20px; }
+      .card { border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin: 16px 0; }
+      button { font: inherit; border: 0; border-radius: 6px; padding: 8px 16px; background: #3483fa; color: #fff; cursor: pointer; }
+      #permissions[hidden], #done[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Neto: historial de precios para Mercado Libre</h1>
+    <p>
+      Al abrir un producto en Mercado Libre verás cómo ha cambiado su precio. El historial se construye
+      entre todas las personas que usan Neto.
+    </p>
+    <div class="card">
+      <h2>Qué se aporta</h2>
+      <ul>
+        <li>El producto y la variante que ves, su precio de contado, el título y el vendedor.</li>
+        <li>Un identificador aleatorio de esta instalación, sin relación con tu cuenta.</li>
+      </ul>
+      <h2>Qué no se aporta nunca</h2>
+      <ul>
+        <li>Tu nombre, tu cuenta de Mercado Libre, tu código postal ni tu ubicación.</li>
+        <li>Las páginas que visitas fuera de los productos de Mercado Libre.</li>
+      </ul>
+      <label><input type="checkbox" id="contribution" checked /> Aportar precios de forma anónima</label>
+    </div>
+    <div class="card" id="permissions" hidden>
+      <p>Para mostrar el historial, Neto necesita acceso a las páginas de producto de Mercado Libre.</p>
+      <button type="button" id="grant">Conceder acceso</button>
+    </div>
+    <button type="button" id="accept">Entendido</button>
+    <p id="done" hidden>Listo. Ya puedes cerrar esta pestaña.</p>
+    <script src="onboarding.js"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "neto-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "neto",
+      "database_id": "333c89c6-f0a3-43d9-af18-28970d25bf71",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Orígenes de la extensión separados por comas. Firefox da un moz-extension://<uuid> distinto por
+    // instalación, de ahí el comodín por esquema; en producción se añade chrome-extension://<id>.
+    "ALLOWED_ORIGINS": "moz-extension://*"
+  },
+  "triggers": {
+    "crons": ["* * * * *", "0 * * * *", "0 3 * * *"]
+  }
+}
